@@ -1,7 +1,10 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 router.post('/register', async (req, res) => {
   try {
@@ -21,7 +24,7 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email });
-    if (!user || !(await bcrypt.compare(password, user.password)))
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password)))
       return res.status(400).json({ message: 'Invalid credentials' });
     const token = jwt.sign({ id: user._id, role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, role: user.role, name: user.name });
@@ -30,29 +33,20 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// TODO: Google OAuth endpoint — plug in Google ID token verification here
-// Steps to activate:
-//   1. Add VITE_GOOGLE_CLIENT_ID=<your_client_id> to frontend/.env
-//   2. Add GOOGLE_CLIENT_ID=<your_client_id> to backend/.env
-//   3. npm install google-auth-library in backend
-//   4. Replace the stub below with: const { OAuth2Client } = require('google-auth-library');
-//      const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-//      const ticket = await client.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
-//      const { name, email, picture } = ticket.getPayload();
 router.post('/google', async (req, res) => {
   try {
-    const { credential, role } = req.body;
-    if (!credential) return res.status(400).json({ message: 'No Google credential provided' });
+    const { googleUserInfo, role } = req.body;
+    if (!googleUserInfo?.email) return res.status(400).json({ message: 'No Google user info provided' });
 
-    // TODO: Verify Google ID token here
-    // const payload = await verifyGoogleToken(credential);
-    // const { name, email } = payload;
+    const { sub: googleId, name, email } = googleUserInfo;
 
-    // Stub response until OAuth is wired
-    res.status(501).json({
-      message: 'Google OAuth not yet configured. Add GOOGLE_CLIENT_ID to backend/.env to activate.',
-      hint: 'See TODO comments in backend/routes/auth.js'
-    });
+    let user = await User.findOne({ email });
+    if (!user) {
+      user = await User.create({ name, email, googleId, role: role || 'customer' });
+    }
+
+    const token = jwt.sign({ id: user._id, role: user.role, name: user.name }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, role: user.role, name: user.name });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

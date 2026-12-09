@@ -724,8 +724,12 @@ function ArtisanDashboardInner() {
   const pendingCount = requirements.filter(r => r.status === 'Pending').length;
 
   return (
-    <div className="min-h-screen relative overflow-x-hidden"
-      style={{ background: 'linear-gradient(160deg, #fdf6f0 0%, #faf0e6 40%, #f5e6d3 100%)' }}>
+    <div className="min-h-screen relative overflow-x-hidden">
+      {/* Artisan portal background */}
+      <div className="fixed inset-0 -z-10">
+        <img src="/Artisan-bg.jpg" alt="" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-white/20" />
+      </div>
 
       {/* Pottery SVG background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden>

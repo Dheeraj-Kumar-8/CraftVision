@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../AuthContext';
 import api from '../api';
 import { Loader2, Zap, Sparkles } from 'lucide-react';
@@ -32,31 +33,16 @@ function GoogleIcon() {
   );
 }
 
-// Pottery background — rich terracotta gradient with kiln texture overlay
+// Login background using provided login-bg.avif
 function PotteryBackground() {
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {/* Base terracotta gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#8B3A2A] via-[#C1622F] to-[#6B2D1A]" />
-      {/* Warm overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-      {/* Decorative pottery circles — kiln rings */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] rounded-full border border-white/5" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] h-[380px] rounded-full border border-white/8" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] rounded-full border border-white/10" />
-      {/* Floating pottery silhouettes */}
-      <div className="absolute top-16 right-16 opacity-10">
-        <PotteryIcon size={120} className="text-amber-200" />
-      </div>
-      <div className="absolute bottom-24 left-12 opacity-8">
-        <PotteryIcon size={80} className="text-orange-200" />
-      </div>
-      <div className="absolute top-1/3 left-8 opacity-6">
-        <PotteryIcon size={60} className="text-amber-100" />
-      </div>
-      {/* Grain texture overlay */}
-      <div className="absolute inset-0 opacity-20"
-        style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'0.4\'/%3E%3C/svg%3E")', backgroundSize: '200px' }} />
+      {/* Real background image */}
+      <img src="/login-bg.avif" alt="" className="absolute inset-0 w-full h-full object-cover" />
+      {/* Dark gradient overlay for text readability */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20" />
+      {/* Subtle warm tint */}
+      <div className="absolute inset-0 bg-[#8B3A2A]/30" />
     </div>
   );
 }
@@ -113,11 +99,27 @@ export default function AuthPage() {
     }
   };
 
-  // Google OAuth placeholder — wire VITE_GOOGLE_CLIENT_ID to activate
-  const handleGoogleAuthPlaceholder = () => {
-    console.log('[CraftVision] Google OAuth triggered for role:', role);
-    showToast('Google OAuth ready — connect VITE_GOOGLE_CLIENT_ID in .env to activate');
-  };
+  const handleGoogleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setLoading(true); setError('');
+      try {
+        // Exchange access token for user info, then send to backend
+        const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+        }).then(r => r.json());
+        const { data } = await api.post('/auth/google', {
+          credential: tokenResponse.access_token,
+          googleUserInfo: userInfo,
+          role
+        });
+        login(data);
+        navigate(`/${data.role}/dashboard`);
+      } catch (err) {
+        setError(err.response?.data?.message || 'Google login failed');
+      } finally { setLoading(false); }
+    },
+    onError: () => setError('Google sign-in was cancelled or failed'),
+  });
 
   const inputCls = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
 
@@ -232,7 +234,7 @@ export default function AuthPage() {
           </div>
 
           {/* Google Button */}
-          <button onClick={handleGoogleAuthPlaceholder}
+          <button onClick={() => handleGoogleLogin()} disabled={loading}
             className="w-full flex items-center justify-center gap-3 bg-white border border-stone-200 rounded-xl py-2.5 text-sm font-medium text-gray-700 hover:bg-stone-50 hover:border-stone-300 transition-all shadow-sm mb-4">
             <GoogleIcon />
             Sign in with Google

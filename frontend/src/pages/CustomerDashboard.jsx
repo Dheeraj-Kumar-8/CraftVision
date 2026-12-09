@@ -145,10 +145,10 @@ function ExploreView({ searchQuery, onCustomize }) {
 
   return (
     <div>
-      {/* Hero Banner */}
+      {/* Hero Banner — customer-bg.jpg */}
       <div className="relative rounded-3xl overflow-hidden mb-8 h-52">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#8B3A2A] via-[#C1622F] to-[#6B2D1A]" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/40 to-transparent" />
+        <img src="/customer-bg.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
         <div className="relative z-10 h-full flex flex-col justify-center px-8">
           <div className="flex items-center gap-2 mb-2">
             <Sparkles size={14} className="text-amber-300" />
@@ -157,9 +157,6 @@ function ExploreView({ searchQuery, onCustomize }) {
           <h2 className="text-white text-3xl font-bold mb-1">Explore Pottery</h2>
           <p className="text-white/70 text-sm max-w-md">Discover handcrafted pottery from master artisans. Customize any piece to your exact specifications.</p>
         </div>
-        {/* Decorative rings */}
-        <div className="absolute right-12 top-1/2 -translate-y-1/2 w-40 h-40 rounded-full border border-white/10" />
-        <div className="absolute right-20 top-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-white/15" />
       </div>
 
       {/* Filter Chips */}
