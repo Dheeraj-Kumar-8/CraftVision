@@ -29,6 +29,49 @@ router.get('/requirements', auth(['customer']), async (req, res) => {
   }
 });
 
+// ── CraftAI Assistant (customer) ────────────────────────────────────────
+router.post('/craft-ai/assist', auth(['customer']), async (req, res) => {
+  try {
+    const { requirementText, targetLanguage = 'English' } = req.body;
+    if (!requirementText) return res.status(400).json({ message: 'requirementText is required' });
+
+    const lower = requirementText.toLowerCase();
+    const size = lower.includes('large') ? '30–35 cm height'
+      : lower.includes('small') ? '10–15 cm height' : '20–25 cm height';
+    const material = lower.includes('terracotta') ? 'Terracotta (low-fire, cone 06–04)'
+      : lower.includes('stoneware') ? 'Stoneware (high-fire, cone 6–10)'
+      : lower.includes('black clay') ? 'Black Clay (hand-built)'
+      : 'Standard earthenware clay (cone 06)';
+    const glaze = lower.includes('blue') ? 'Cobalt oxide wash + clear overglaze'
+      : lower.includes('matte') ? 'Matte white or satin glaze'
+      : lower.includes('glossy') ? 'High-gloss transparent glaze'
+      : 'Natural terracotta finish or oxide wash';
+
+    const summary = `Your idea: a hand-crafted pottery piece using ${material}. Target size: ${size}. Finish: ${glaze}. Our artisans will bring this to life for you.`;
+    const steps = [
+      `Material: ${material} will be used — known for durability and beauty.`,
+      `Size & Shape: The piece will be crafted to ${size} with balanced proportions.`,
+      `Design: ${glaze} finish will be applied to match your vision.`,
+      `Crafting Time: Expect 5–7 days for throwing, drying, and firing.`,
+      `Quality Check: Every piece is inspected for defects before dispatch.`,
+      `Delivery: Carefully packed to prevent damage during shipping.`
+    ];
+
+    const PREFIXES = {
+      Hindi: 'आपका विचार:', Telugu: 'మీ ఆలోచన:', Tamil: 'உங்கள் யோசனை:',
+      Kannada: 'ನಿಮ್ಮ ಆಲೋಚನೆ:', Bengali: 'আপনার ধারণা:', Marathi: 'तुमची कल्पना:'
+    };
+    const prefix = PREFIXES[targetLanguage];
+    res.json({
+      original: requirementText,
+      targetLanguage,
+      summary: prefix ? summary.replace('Your idea:', prefix) : summary,
+      steps,
+      note: 'Connect an LLM API for full fluent translation and AI-powered suggestions.'
+    });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
 // Public gallery — artisan-published products for the Explore Pottery view
 router.get('/gallery', auth(['customer']), async (req, res) => {
   try {
