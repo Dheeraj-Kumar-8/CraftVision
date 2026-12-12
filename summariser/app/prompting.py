@@ -25,7 +25,17 @@ FEW_SHOT = (
     "- Deadline: 20 December 2026\n\n"
 )
 
-_BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])?\s*([A-Za-z][A-Za-z ]{0,30}?)\s*:\s*(.+?)\s*$")
+_LABELS = sorted({f.label for f in FIELDS}, key=len, reverse=True)
+_LABEL_RE = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(lab) for lab in _LABELS) + r")\s*:\s*", re.IGNORECASE)
+# Echoed prompt markers. Everything from the first one on is dropped from a value.
+_ECHO_RE = re.compile(r"\s*\b(?:Bullets|Request|Example\s*\d*|Input|Output)\s*:.*$", re.IGNORECASE)
+
+
+def _clean_value(raw_value: str) -> str:
+    first_line = raw_value.strip().split("\n", 1)[0]    # one bullet per line
+    value = _ECHO_RE.sub("", first_line)
+    value = re.sub(r"[\s\-•*]+$", "", value)              # trailing list markers
+    return " ".join(value.split())
 
 
 def build_prompt(req: dict[str, str], only_key: str | None = None) -> str:
@@ -44,13 +54,17 @@ def build_prompt(req: dict[str, str], only_key: str | None = None) -> str:
 
 
 def parse_bullets(raw: str) -> dict[str, str]:
-    """Map lower-cased label -> text. The first occurrence of each label wins."""
+    """Map lower-cased label -> text. Handles one bullet per line and several bullets on one line.
+
+    The first occurrence of each label wins. Labels the model invents are ignored.
+    """
     found: dict[str, str] = {}
-    for line in (raw or "").splitlines():
-        m = _BULLET_RE.match(line)
-        if not m:
-            continue
-        label, text = m.group(1).strip().lower(), m.group(2).strip()
-        if text and label not in found:
-            found[label] = text
+    text = raw or ""
+    matches = list(_LABEL_RE.finditer(text))
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        value = _clean_value(text[m.end():end])
+        label = m.group(1).strip().lower()
+        if value and label not in found:
+            found[label] = value
     return found

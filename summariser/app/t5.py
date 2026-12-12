@@ -19,9 +19,10 @@ class ModelUnavailable(RuntimeError):
 
 
 class T5BulletModel:
-    def __init__(self, model_name: str, max_new_tokens: int = 160, enabled: bool = True):
+    def __init__(self, model_name: str, max_new_tokens: int = 160, enabled: bool = True, num_beams: int = 1):
         self.model_name = model_name
         self.max_new_tokens = max_new_tokens
+        self.num_beams = num_beams
         self.enabled = enabled
         self._tokenizer = None
         self._model = None
@@ -73,7 +74,7 @@ class T5BulletModel:
                 out = self._model.generate(
                     **inputs,
                     max_new_tokens=self.max_new_tokens,
-                    num_beams=4,
+                    num_beams=self.num_beams,
                     do_sample=False,
                 )
             return self._tokenizer.decode(out[0], skip_special_tokens=True)

@@ -9,7 +9,7 @@ from tests.fakes import FakeModel
 
 def _client(translator):
     settings = Settings(
-        summariser_model="fake", summariser_enabled=False, summariser_max_new_tokens=10,
+        summariser_model="fake", summariser_enabled=False, summariser_max_new_tokens=10, summariser_num_beams=1,
         translation_provider="fake", nllb_model="fake", google_project=None,
         tts_provider="none", service_token="",
     )

@@ -56,6 +56,7 @@ def create_app(
                 settings.summariser_model,
                 max_new_tokens=settings.summariser_max_new_tokens,
                 enabled=settings.summariser_enabled,
+                num_beams=settings.summariser_num_beams,
             )
         )
     if translation is None:

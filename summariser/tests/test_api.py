@@ -8,7 +8,7 @@ from tests.fakes import FakeModel, GOOD_REQUEST
 
 def settings(token=""):
     return Settings(
-        summariser_model="fake", summariser_enabled=True, summariser_max_new_tokens=10,
+        summariser_model="fake", summariser_enabled=True, summariser_max_new_tokens=10, summariser_num_beams=1,
         translation_provider="none", nllb_model="fake", google_project=None,
         tts_provider="none", service_token=token,
     )

@@ -22,3 +22,13 @@ def test_parse_handles_dashes_numbers_and_junk():
 
 def test_parse_keeps_first_occurrence_of_duplicate_label():
     assert parse_bullets("- Size: 10 cm\n- Size: 20 cm") == {"size": "10 cm"}
+
+
+def test_echoed_prompt_markers_are_removed_from_values():
+    raw = "Product: Terracotta planter Bullets:\nMaterial: Terracotta Bullets:"
+    assert parse_bullets(raw) == {"product": "Terracotta planter", "material": "Terracotta"}
+
+
+def test_one_line_model_output_is_split_on_labels():
+    raw = "Request: Product: Terracotta planter Size: 18 inch tall Budget: ₹1500"
+    assert parse_bullets(raw) == {"product": "Terracotta planter", "size": "18 inch tall", "budget": "₹1500"}

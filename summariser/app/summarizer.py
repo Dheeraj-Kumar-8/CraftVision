@@ -100,16 +100,14 @@ class Summariser:
             candidate = model_bullets.get(spec.label.lower())
             if candidate:
                 chosen = Bullet(spec.label, candidate)
-            if not self._passes(chosen, value):
-                chosen = None
-                if source == "t5":
-                    retry_text = self._model_text(build_prompt(req, only_key=spec.key))
-                    if retry_text:
-                        retry = parse_bullets(retry_text).get(spec.label.lower())
-                        if retry:
-                            cand = Bullet(spec.label, retry)
-                            if self._passes(cand, value):
-                                chosen = cand
+                if not self._passes(chosen, value):
+                    # Guardrail failed: regenerate this bullet from its field alone, once.
+                    chosen = None
+                    if source == "t5":
+                        retry_text = self._model_text(build_prompt(req, only_key=spec.key))
+                        retry = parse_bullets(retry_text).get(spec.label.lower()) if retry_text else None
+                        if retry and self._passes(Bullet(spec.label, retry), value):
+                            chosen = Bullet(spec.label, retry)
             if chosen is None:
                 chosen = templated_bullet(spec, value)
                 if source == "t5":

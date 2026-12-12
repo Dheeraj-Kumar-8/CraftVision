@@ -96,3 +96,12 @@ def test_template_results_are_not_cached():
     s = Summariser(model)
     s.summarise(GOOD_REQUEST)
     assert s.summarise(GOOD_REQUEST)["cached"] is False
+
+
+def test_missing_model_bullet_goes_straight_to_template_without_retry():
+    # Model returns only Size. Other fields are not retried, they use the template.
+    model = FakeModel("- Size: 18 inch tall")
+    r = Summariser(model).summarise(GOOD_REQUEST)
+    assert len(model.calls) == 1, "no per-field retries for bullets the model did not produce"
+    assert bullet_for(r, "Budget")["text"] == "₹1500"
+    assert r["source"] == "t5+template"

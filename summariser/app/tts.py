@@ -4,6 +4,7 @@ Providers: "gtts" (default, free endpoint) and "google" (Cloud Text-to-Speech). 
 redacted first, so phone numbers and addresses never leave the process.
 """
 import io
+import time
 
 from .languages import require_language
 from .privacy import redact_sensitive
@@ -22,12 +23,17 @@ class GTTSSynth:
             from gtts import gTTS
         except ImportError as exc:
             raise TTSUnavailable("gTTS is not installed (pip install -r requirements-models.txt).") from exc
-        try:
-            buf = io.BytesIO()
-            gTTS(text=redact_sensitive(text), lang=code).write_to_fp(buf)
-            return buf.getvalue()
-        except Exception as exc:
-            raise TTSUnavailable(f"gTTS failed: {type(exc).__name__}: {exc}") from exc
+        last_error: Exception | None = None
+        for attempt in range(2):  # one retry: Google's free endpoint sometimes drops a connection
+            try:
+                buf = io.BytesIO()
+                gTTS(text=redact_sensitive(text), lang=code).write_to_fp(buf)
+                return buf.getvalue()
+            except Exception as exc:
+                last_error = exc
+                if attempt == 0:
+                    time.sleep(0.5)
+        raise TTSUnavailable(f"gTTS failed: {type(last_error).__name__}: {last_error}") from last_error
 
     def status(self) -> dict:
         return {"provider": self.provider}

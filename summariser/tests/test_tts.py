@@ -25,7 +25,7 @@ class FakeTTS:
 
 def _client(tts):
     settings = Settings(
-        summariser_model="fake", summariser_enabled=False, summariser_max_new_tokens=10,
+        summariser_model="fake", summariser_enabled=False, summariser_max_new_tokens=10, summariser_num_beams=1,
         translation_provider="none", nllb_model="fake", google_project=None,
         tts_provider="fake", service_token="",
     )

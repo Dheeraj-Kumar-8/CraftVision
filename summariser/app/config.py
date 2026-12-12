@@ -13,6 +13,7 @@ class Settings:
     summariser_model: str
     summariser_enabled: bool
     summariser_max_new_tokens: int
+    summariser_num_beams: int
     # Translation: "nllb" | "google" | "none"
     translation_provider: str
     nllb_model: str
@@ -29,6 +30,7 @@ def get_settings() -> Settings:
         summariser_model=os.getenv("SUMMARISER_MODEL", "google/flan-t5-base"),
         summariser_enabled=_bool("SUMMARISER_ENABLED", True),
         summariser_max_new_tokens=int(os.getenv("SUMMARISER_MAX_NEW_TOKENS", "160")),
+        summariser_num_beams=int(os.getenv("SUMMARISER_NUM_BEAMS", "1")),
         translation_provider=os.getenv("TRANSLATION_PROVIDER", "nllb").strip().lower(),
         nllb_model=os.getenv("NLLB_MODEL", "facebook/nllb-200-distilled-600M"),
         google_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
