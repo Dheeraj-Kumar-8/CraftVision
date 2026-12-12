@@ -1,0 +1,9 @@
+# Optional model stack. Install with: pip install -r requirements-models.txt
+# Without these, the service runs in templated-bullet mode and translation/TTS report "unavailable".
+torch>=2.4
+transformers>=4.45
+sentencepiece>=0.2
+sacremoses>=0.1
+gTTS>=2.5
+google-cloud-translate>=3.15
+google-cloud-texttospeech>=2.16
