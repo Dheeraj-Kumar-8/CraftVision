@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import api from '../api';
 import CustomerNavbar from '../components/CustomerNavbar';
 import CustomerAIPanel from '../components/CustomerAIPanel';
+import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import { LanguageProvider, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
   PlusCircle, Clock, CheckCircle2, Loader2,
@@ -572,6 +573,8 @@ function CustomerDashboardInner() {
           }
         </button>
       </div>
+
+      <ChatbotLauncher role="customer" />
 
       <CustomerAIPanel
         open={aiOpen}

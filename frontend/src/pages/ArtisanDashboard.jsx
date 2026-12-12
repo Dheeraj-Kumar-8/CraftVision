@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import ArtisanNavbar from '../components/ArtisanNavbar';
 import CraftAIPanel from '../components/CraftAIPanel';
+import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import { LanguageProvider, useLanguage, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
   ScanLine, TrendingUp, Upload, Loader2, CheckCircle2,
@@ -829,6 +830,8 @@ function ArtisanDashboardInner() {
           }
         </button>
       </div>
+
+      <ChatbotLauncher role="artisan" />
 
       <CraftAIPanel
         open={craftAIOpen}
