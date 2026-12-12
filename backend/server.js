@@ -13,6 +13,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/customer', require('./routes/customer'));
 app.use('/api/artisan', require('./routes/artisan'));
+app.use('/api/chatbot', require('./routes/chatbot'));
 
 async function seedDemoAccounts() {
   const User = require('./models/User');

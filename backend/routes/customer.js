@@ -3,11 +3,11 @@ const auth = require('../middleware/authMiddleware');
 const Requirement = require('../models/Requirement');
 const Analysis = require('../models/Analysis');
 const ArtisanProduct = require('../models/ArtisanProduct');
+const { createCustomerRequirement } = require('../services/requirements');
 
 router.post('/requirements', auth(['customer']), async (req, res) => {
   try {
-    const req_data = { ...req.body, customerId: req.user.id, customerName: req.user.name };
-    const requirement = await Requirement.create(req_data);
+    const requirement = await createCustomerRequirement(req.user, req.body);
     res.json(requirement);
   } catch (err) {
     res.status(500).json({ message: err.message });
