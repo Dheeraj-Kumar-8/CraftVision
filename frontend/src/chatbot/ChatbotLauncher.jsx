@@ -18,7 +18,7 @@ export default function ChatbotLauncher({ role }) {
         aria-label={open ? 'Close chatbot' : 'Open chatbot'}
         aria-expanded={open}
         aria-controls="craftvision-chatbot"
-        className="fixed bottom-6 right-24 z-40 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform duration-200 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-400"
+        className="fixed bottom-6 right-22 z-40 w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform duration-200 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-stone-400"
         style={{ background: GRADIENT[role] || GRADIENT.customer }}
       >
         <MessageCircle size={22} aria-hidden="true" />
