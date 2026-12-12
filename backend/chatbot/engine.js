@@ -105,8 +105,9 @@ async function renderStored(msg, lang, i18n, isLast) {
     text: rendered.text,
     reply_bullets: rendered.bullets,
     quick_replies: rendered.quickReplies,
-    original: msg.text,
-    originalLang: 'en',
+    // Original text: the sender's own words when another party wrote them, otherwise the English text.
+    original: msg.original || msg.text,
+    originalLang: msg.originalLang || 'en',
     requestId: msg.requestId || null,
     speak: !!msg.speak,
     notice: rendered.notice,
