@@ -16,6 +16,7 @@ class Settings:
     # Translation: "nllb" | "google" | "none"
     translation_provider: str
     nllb_model: str
+    google_project: str | None
     # Text-to-speech: "gtts" | "google" | "none"
     tts_provider: str
     # Shared secret that the Node backend sends in the X-Service-Token header.
@@ -30,6 +31,7 @@ def get_settings() -> Settings:
         summariser_max_new_tokens=int(os.getenv("SUMMARISER_MAX_NEW_TOKENS", "160")),
         translation_provider=os.getenv("TRANSLATION_PROVIDER", "nllb").strip().lower(),
         nllb_model=os.getenv("NLLB_MODEL", "facebook/nllb-200-distilled-600M"),
+        google_project=os.getenv("GOOGLE_CLOUD_PROJECT") or None,
         tts_provider=os.getenv("TTS_PROVIDER", "gtts").strip().lower(),
         service_token=os.getenv("SUMMARISER_SERVICE_TOKEN", ""),
     )

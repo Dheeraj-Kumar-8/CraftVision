@@ -9,7 +9,8 @@ from tests.fakes import FakeModel, GOOD_REQUEST
 def settings(token=""):
     return Settings(
         summariser_model="fake", summariser_enabled=True, summariser_max_new_tokens=10,
-        translation_provider="none", nllb_model="fake", tts_provider="none", service_token=token,
+        translation_provider="none", nllb_model="fake", google_project=None,
+        tts_provider="none", service_token=token,
     )
 
 
@@ -21,7 +22,7 @@ def client(token=""):
 def test_health_reports_providers():
     body = client().get("/health").json()
     assert body["status"] == "ok"
-    assert body["translation_provider"] == "none"
+    assert body["translation"]["provider"] == "none"
 
 
 def test_summarize_returns_contract_shape():
