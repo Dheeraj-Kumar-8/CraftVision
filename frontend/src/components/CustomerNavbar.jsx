@@ -80,25 +80,27 @@ export default function CustomerNavbar({ activeView, onViewChange, searchQuery, 
           ))}
         </nav>
 
-        {/* Search Bar */}
-        <div className={`flex-1 max-w-xs hidden sm:flex items-center gap-2 bg-stone-100 rounded-xl px-3 py-2 transition-all ${
-          searchFocused ? 'ring-2 ring-[#C1622F]/30 bg-white border border-[#C1622F]/30' : ''
-        }`}>
-          <Search size={14} className="text-gray-400 shrink-0" />
-          <input
-            value={searchQuery}
-            onChange={e => onSearchChange(e.target.value)}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            placeholder={phSearch}
-            className="flex-1 bg-transparent text-sm text-gray-700 placeholder-gray-400 focus:outline-none min-w-0"
-          />
-          {searchQuery && (
-            <button onClick={() => onSearchChange('')} className="text-gray-400 hover:text-gray-600 shrink-0">
-              <X size={13} />
-            </button>
-          )}
-        </div>
+        {/* Search Bar — Explore has its own prominent field; this one serves My Requests */}
+        {activeView === 'requests' && (
+          <div className={`flex-1 max-w-xs hidden lg:flex items-center gap-2 bg-stone-100 rounded-xl px-3 py-2 transition-all ${
+            searchFocused ? 'ring-2 ring-[#C1622F]/30 bg-white border border-[#C1622F]/30' : ''
+          }`}>
+            <Search size={14} className="text-gray-400 shrink-0" />
+            <input
+              value={searchQuery}
+              onChange={e => onSearchChange(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              placeholder={phSearch}
+              className="flex-1 bg-transparent text-sm text-gray-700 placeholder-gray-400 focus:outline-none min-w-0"
+            />
+            {searchQuery && (
+              <button onClick={() => onSearchChange('')} className="text-gray-400 hover:text-gray-600 shrink-0">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flex-1" />
 

@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import ArtisanNavbar from '../components/ArtisanNavbar';
 import ChatbotLauncher from '../chatbot/ChatbotLauncher';
+import BackgroundVideo from '../components/BackgroundVideo';
+import { ReferenceImages, DesignNotes, ContactDetails } from '../components/request/RequestExtras';
 import { LanguageProvider, useLanguage, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
   ScanLine, TrendingUp, Upload, Loader2, CheckCircle2,
   ImageIcon, RotateCcw, IndianRupee, Wrench, Volume2,
-  PlusCircle, Package
+  PlusCircle, Package, Inbox
 } from 'lucide-react';
 
 // ── Static option lists (English values — sent to backend unchanged) ──────────
@@ -116,7 +118,7 @@ function RepairCard({ suggestions, defectStatus }) {
 }
 
 // ── Tab 1: Customer Requests ──────────────────────────────────────────────────
-function RequestsTab({ requirements, fetching, onStatusChange, onGoAnalysis }) {
+function RequestsTab({ requirements, fetching, statusError, onStatusChange, onGoAnalysis }) {
   const fieldLabels = ['Colour', 'Material', 'Size', 'Pattern', 'Style', 'Budget'];
   const tLabels = useTOptions(fieldLabels);
   const labelMap = Object.fromEntries(fieldLabels.map((k, i) => [k, tLabels[i]]));
@@ -126,12 +128,15 @@ function RequestsTab({ requirements, fetching, onStatusChange, onGoAnalysis }) {
       <h2 className="text-lg font-bold text-gray-900 mb-4">
         <TranslatedText text="Customer Requests" />
       </h2>
+      {statusError && <p role="alert" className="cv-error mb-3 rounded-xl bg-red-50 px-3 py-2">{statusError}</p>}
       {fetching ? (
         <div className="flex justify-center py-20"><Loader2 size={24} className="animate-spin text-gray-300" /></div>
       ) : requirements.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-20">
-          <TranslatedText text="No customer requests yet" />
-        </p>
+        <div className="mx-auto my-8 max-w-md rounded-2xl border border-dashed border-[#D9C3AC] bg-white px-6 py-10 text-center">
+          <Inbox size={34} className="mx-auto text-[#B85C38]" aria-hidden="true" />
+          <h3 className="mt-3 text-base font-bold text-[#292524]"><TranslatedText text="No customer requests yet" /></h3>
+          <p className="mt-1 text-sm text-[#78716C]"><TranslatedText text="New custom pottery requests from customers will appear here." /></p>
+        </div>
       ) : (
         <div className="space-y-3">
           {requirements.map(r => (
@@ -157,13 +162,20 @@ function RequestsTab({ requirements, fetching, onStatusChange, onGoAnalysis }) {
                     </span>
                   ))}
               </div>
+              <div className="mb-4 [&>*:first-child]:mt-0">
+                <DesignNotes notes={r.notes} />
+                <ReferenceImages requestId={r._id} images={r.referenceImages} />
+                <ContactDetails contact={r.contact} locked={r.contactLocked} />
+                {r.restricted === 'demo' && <p className="mt-3 text-xs text-[#78716C]"><TranslatedText text="Private details are hidden from the demo account." /></p>}
+                {r.restricted === 'assigned' && <p className="mt-3 text-xs text-[#78716C]"><TranslatedText text="Accepted by another artisan." /></p>}
+              </div>
               <div className="flex gap-2 flex-wrap">
                 <button
                   onClick={() => onGoAnalysis(r)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-gray-700 border border-stone-200 hover:bg-stone-200 transition-colors">
                   <ScanLine size={12} /> <TranslatedText text="Inspect & Analyse Craft" />
                 </button>
-                {r.status === 'Pending' && (
+                {r.status === 'Pending' && r.restricted !== 'demo' && (
                   <button
                     onClick={() => onStatusChange(r._id, 'In Progress')}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition-colors">
@@ -327,9 +339,10 @@ function CatalogTab() {
         {fetching ? (
           <div className="flex justify-center py-10"><Loader2 size={20} className="animate-spin text-gray-300" /></div>
         ) : products.length === 0 ? (
-          <div className="text-center py-16 text-gray-400 bg-white rounded-2xl border border-stone-100">
-            <ImageIcon size={36} className="mx-auto mb-2 opacity-20" />
-            <p className="text-sm"><TranslatedText text="No crafts published yet" /></p>
+          <div className="rounded-2xl border border-dashed border-[#D9C3AC] bg-white px-6 py-14 text-center">
+            <ImageIcon size={34} className="mx-auto mb-3 text-[#B85C38]" aria-hidden="true" />
+            <p className="text-sm font-bold text-[#292524]"><TranslatedText text="No crafts published yet" /></p>
+            <p className="mt-1 text-sm text-[#78716C]"><TranslatedText text="Publish your first craft and it will appear here for customers to see." /></p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1">
@@ -638,9 +651,10 @@ function PriceTab() {
         {fetching ? (
           <div className="flex justify-center py-10"><Loader2 size={20} className="animate-spin text-gray-300" /></div>
         ) : history.length === 0 ? (
-          <div className="text-center py-16 text-gray-400 bg-white rounded-2xl border border-stone-100">
-            <TrendingUp size={36} className="mx-auto mb-2 opacity-20" />
-            <p className="text-sm"><TranslatedText text="No predictions yet" /></p>
+          <div className="rounded-2xl border border-dashed border-[#D9C3AC] bg-white px-6 py-14 text-center">
+            <TrendingUp size={34} className="mx-auto mb-3 text-[#B85C38]" aria-hidden="true" />
+            <p className="text-sm font-bold text-[#292524]"><TranslatedText text="No predictions yet" /></p>
+            <p className="mt-1 text-sm text-[#78716C]"><TranslatedText text="Fill in the craft details to get your first market price estimate." /></p>
           </div>
         ) : (
           <div className="space-y-2 max-h-[560px] overflow-y-auto pr-1">
@@ -680,6 +694,7 @@ function ArtisanDashboardInner() {
   const [requirements, setRequirements] = useState([]);
   const [fetching, setFetching]         = useState(true);
   const [analysisPrefill, setAnalysisPrefill] = useState(null);
+  const [statusError, setStatusError] = useState('');
 
   const fetchRequirements = async () => {
     try { const { data } = await api.get('/artisan/requirements'); setRequirements(data); }
@@ -699,10 +714,14 @@ function ArtisanDashboardInner() {
   }, []);
 
   const handleStatusChange = async (id, status) => {
+    setStatusError('');
     try {
-      await api.patch(`/artisan/requirements/${id}/status`, { status });
-      setRequirements(prev => prev.map(r => r._id === id ? { ...r, status } : r));
-    } catch {}
+      // The response carries the contact details this artisan is now allowed to see.
+      const { data } = await api.patch(`/artisan/requirements/${id}/status`, { status });
+      setRequirements(prev => prev.map(r => r._id === id ? data : r));
+    } catch (err) {
+      setStatusError(err.response?.data?.message || 'Could not update the request');
+    }
   };
 
   const handleGoAnalysis = (req) => {
@@ -714,51 +733,8 @@ function ArtisanDashboardInner() {
 
   return (
     <div className="min-h-screen relative overflow-x-hidden">
-      {/* Artisan portal background */}
-      <div className="fixed inset-0 -z-10">
-        <img src="/Artisan-bg.jpg" alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-white/20" />
-      </div>
-
-      {/* Pottery SVG background */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden>
-        <svg className="absolute -top-16 -right-16 opacity-[0.06]" width="420" height="420" viewBox="0 0 420 420" fill="none">
-          <path d="M60 380 C60 200 160 60 210 60 C260 60 360 200 360 380" stroke="#7C3A1E" strokeWidth="18" fill="none" strokeLinecap="round"/>
-          <rect x="60" y="370" width="300" height="30" rx="6" fill="#7C3A1E"/>
-          <rect x="160" y="280" width="100" height="120" rx="8" fill="#7C3A1E" opacity="0.5"/>
-          <circle cx="210" cy="140" r="28" fill="#7C3A1E" opacity="0.3"/>
-        </svg>
-        <svg className="absolute -bottom-20 -left-20 opacity-[0.05]" width="380" height="380" viewBox="0 0 380 380" fill="none">
-          <ellipse cx="190" cy="190" rx="170" ry="50" stroke="#8B4513" strokeWidth="10"/>
-          <ellipse cx="190" cy="190" rx="120" ry="35" stroke="#8B4513" strokeWidth="7"/>
-          <ellipse cx="190" cy="190" rx="60" ry="18" stroke="#8B4513" strokeWidth="5"/>
-          <circle cx="190" cy="190" r="12" fill="#8B4513"/>
-          <line x1="190" y1="20" x2="190" y2="360" stroke="#8B4513" strokeWidth="4" opacity="0.4"/>
-          <line x1="20" y1="190" x2="360" y2="190" stroke="#8B4513" strokeWidth="4" opacity="0.4"/>
-          <line x1="70" y1="70" x2="310" y2="310" stroke="#8B4513" strokeWidth="3" opacity="0.3"/>
-          <line x1="310" y1="70" x2="70" y2="310" stroke="#8B4513" strokeWidth="3" opacity="0.3"/>
-        </svg>
-        <svg className="absolute top-1/3 -right-8 opacity-[0.05]" width="220" height="300" viewBox="0 0 220 300" fill="none">
-          <path d="M80 280 C40 280 20 240 20 200 C20 140 10 100 30 70 C50 40 80 20 110 20 C140 20 170 40 190 70 C210 100 200 140 200 200 C200 240 180 280 140 280 Z" fill="#A0522D"/>
-          <ellipse cx="110" cy="280" rx="60" ry="12" fill="#7C3A1E"/>
-          <ellipse cx="110" cy="20" rx="30" ry="8" fill="#7C3A1E" opacity="0.6"/>
-          <path d="M50 120 Q110 100 170 120" stroke="#FEF3ED" strokeWidth="3" fill="none" opacity="0.5"/>
-          <path d="M40 160 Q110 135 180 160" stroke="#FEF3ED" strokeWidth="3" fill="none" opacity="0.5"/>
-        </svg>
-        <svg className="absolute top-1/2 -left-24 -translate-y-1/2 opacity-[0.04]" width="300" height="300" viewBox="0 0 300 300" fill="none">
-          {[0,30,60,90,120,150,180,210,240,270,300,330].map((deg, i) => (
-            <g key={i} transform={`rotate(${deg} 150 150)`}>
-              <ellipse cx="150" cy="60" rx="8" ry="22" fill="#8B4513"/>
-              <circle cx="150" cy="38" r="5" fill="#8B4513"/>
-            </g>
-          ))}
-          <circle cx="150" cy="150" r="55" stroke="#8B4513" strokeWidth="4" fill="none"/>
-          <circle cx="150" cy="150" r="30" stroke="#8B4513" strokeWidth="3" fill="none"/>
-          <circle cx="150" cy="150" r="10" fill="#8B4513"/>
-        </svg>
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full opacity-20"
-          style={{ background: 'radial-gradient(ellipse, #f5c9a0 0%, transparent 70%)' }} />
-      </div>
+      {/* Mounted once at layout level, so it keeps playing across all artisan sections. */}
+      <BackgroundVideo src="/videos/artisan-pottery-craftsmanship.mp4" poster="/images/video-posters/artisan-poster.webp" overlayClassName="bg-[#1f140e]/55" />
 
       {/* Navbar reads/writes lang directly from context — no props needed */}
       <ArtisanNavbar
@@ -767,11 +743,13 @@ function ArtisanDashboardInner() {
         pendingCount={pendingCount}
       />
 
-      <main className="relative max-w-7xl mx-auto px-4 py-8">
+      <main className="relative max-w-7xl mx-auto px-4 pt-6 pb-24">
+        <div key={activeTab} className="cv-surface cv-enter">
         {activeTab === 'requests' && (
           <RequestsTab
             requirements={requirements}
             fetching={fetching}
+            statusError={statusError}
             onStatusChange={handleStatusChange}
             onGoAnalysis={handleGoAnalysis}
           />
@@ -785,6 +763,7 @@ function ArtisanDashboardInner() {
           />
         )}
         {activeTab === 'price' && <PriceTab />}
+        </div>
       </main>
 
       <ChatbotLauncher role="artisan" />

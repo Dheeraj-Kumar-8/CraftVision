@@ -5,3 +5,12 @@ node_modules
 uploads/*
 !uploads/.gitkeep
 server.log
+
+private_uploads/
+
+# Protect confidential environment variables
+.env
+.env.*
+
+# Allow safe environment templates
+!.env.example

@@ -3,16 +3,27 @@ const auth = require('../middleware/authMiddleware');
 const Requirement = require('../models/Requirement');
 const Analysis = require('../models/Analysis');
 const ArtisanProduct = require('../models/ArtisanProduct');
-const { createCustomerRequirement } = require('../services/requirements');
+const { buildRequirement, presentForCustomer } = require('../utils/requestData');
+const { receiveReferenceImages, saveReferenceImages, removeReferenceImages } = require('../utils/referenceImages');
 const { displayName } = require('../services/profiles');
 
-router.post('/requirements', auth(['customer']), async (req, res) => {
+router.post('/requirements', auth(['customer']), receiveReferenceImages, async (req, res) => {
+  let images = [];
   try {
-    const name = await displayName(req.user.id);
-    const requirement = await createCustomerRequirement({ id: req.user.id, name }, req.body);
-    res.json(requirement);
+    const data = buildRequirement(req.body);
+    images = await saveReferenceImages(req.files);
+    const requirement = await Requirement.create({
+      ...data,
+      ...(images.length ? { referenceImages: images } : {}),
+      customerId: req.user.id,
+      customerName: await displayName(req.user.id)
+    });
+    res.json(presentForCustomer(requirement));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    await removeReferenceImages(images);
+    if (err.status === 400) return res.status(400).json({ message: err.message, errors: err.errors });
+    console.error('Request submission failed:', err.name); // no request body: it holds personal data
+    res.status(500).json({ message: 'Failed to submit your request' });
   }
 });
 
@@ -23,7 +34,7 @@ router.get('/requirements', auth(['customer']), async (req, res) => {
       const analysis = await Analysis.findOne({ requirementId: r._id }).select(
         'image_url defect_status defect_confidence quality_score requirement_match_pct notes createdAt'
       );
-      return { ...r.toObject(), analysis };
+      return { ...presentForCustomer(r), analysis };
     }));
     res.json(result);
   } catch (err) {
