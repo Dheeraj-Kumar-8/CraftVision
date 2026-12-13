@@ -1,159 +1,71 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, X, Bell, ChevronDown } from 'lucide-react';
-import { useLanguage, TranslatedText, useT } from '../LanguageContext';
+import { Bell } from 'lucide-react';
+import { TranslatedText } from '../LanguageContext';
 import ProfileMenu from './ProfileMenu';
-
-const LANGUAGES = [
-  { code: 'en', label: 'EN',       native: 'English'  },
-  { code: 'hi', label: 'हिन्दी',   native: 'Hindi'    },
-  { code: 'te', label: 'తెలుగు',   native: 'Telugu'   },
-  { code: 'ta', label: 'தமிழ்',    native: 'Tamil'    },
-  { code: 'kn', label: 'ಕನ್ನಡ',    native: 'Kannada'  },
-  { code: 'bn', label: 'বাংলা',    native: 'Bengali'  },
-  { code: 'mr', label: 'मराठी',    native: 'Marathi'  },
-];
+import { NAV_HEADER, NAV_BAR, BrandLockup, LanguageSelect, tabClass, chipClass } from './NavParts';
 
 const NAV_LINKS = [
   { key: 'explore',  label: 'Explore Pottery' },
   { key: 'request',  label: 'Request Design'  },
   { key: 'requests', label: 'My Requests'     },
+  { key: 'orders',   label: 'My Orders'       },
 ];
 
-function PotteryLogo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
-      <path d="M22 46 C18 38 17 28 19 20 C21 13 26 10 32 10 C38 10 43 13 45 20 C47 28 46 38 42 46 Z"
-        stroke="#C1622F" strokeWidth="2.5" fill="#FEF3ED" />
-      <ellipse cx="32" cy="20" rx="10" ry="4" stroke="#C1622F" strokeWidth="1.5" fill="none" />
-      <ellipse cx="32" cy="30" rx="13" ry="4" stroke="#C1622F" strokeWidth="1.5" fill="none" />
-      <ellipse cx="32" cy="40" rx="11" ry="3.5" stroke="#C1622F" strokeWidth="1.5" fill="none" />
-      <ellipse cx="32" cy="52" rx="12" ry="3" fill="#C1622F" opacity="0.25" />
-    </svg>
-  );
-}
-
-export default function CustomerNavbar({ activeView, onViewChange, searchQuery, onSearchChange, notifications = [] }) {
-  const { lang, setLang } = useLanguage();
-
-  const [bellOpen, setBellOpen]       = useState(false);
-  const [langOpen, setLangOpen]       = useState(false);
-  const [searchFocused, setSearchFocused] = useState(false);
-
-  const bellRef    = useRef(null);
-  const langRef    = useRef(null);
-
-  const phSearch = useT('Search pottery, clay, glaze…');
+export default function CustomerNavbar({ activeView, onViewChange, notifications = [] }) {
+  const [bellOpen, setBellOpen] = useState(false);
+  const bellRef = useRef(null);
 
   useEffect(() => {
     const handler = (e) => {
-      if (bellRef.current    && !bellRef.current.contains(e.target))    setBellOpen(false);
-      if (langRef.current    && !langRef.current.contains(e.target))    setLangOpen(false);
+      if (bellRef.current && !bellRef.current.contains(e.target)) setBellOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
   const unread = notifications.filter(n => !n.read).length;
-  const currentLang = LANGUAGES.find(l => l.code === lang) || LANGUAGES[0];
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-stone-200/80 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-4">
+    <header className={NAV_HEADER}>
+      <div className={NAV_BAR}>
+        <BrandLockup />
 
-        {/* Brand — proper noun, not translated */}
-        <div className="flex items-center gap-2 shrink-0 mr-2">
-          <PotteryLogo />
-          <span className="text-lg font-bold text-gray-900 tracking-tight">CraftVision</span>
-        </div>
-
-        {/* Nav Links */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden items-center justify-center gap-1.5 lg:flex" aria-label="Main">
           {NAV_LINKS.map(({ key, label }) => (
-            <button key={key} onClick={() => onViewChange(key)}
-              className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
-                activeView === key
-                  ? 'bg-[#C1622F]/10 text-[#C1622F] font-semibold'
-                  : 'text-gray-600 hover:bg-stone-100 hover:text-gray-900'
-              }`}>
+            <button key={key} onClick={() => onViewChange(key)} className={tabClass(activeView === key)}>
               <TranslatedText text={label} />
             </button>
           ))}
         </nav>
 
-        {/* Search Bar — Explore has its own prominent field; this one serves My Requests */}
-        {activeView === 'requests' && (
-          <div className={`flex-1 max-w-xs hidden lg:flex items-center gap-2 bg-stone-100 rounded-xl px-3 py-2 transition-all ${
-            searchFocused ? 'ring-2 ring-[#C1622F]/30 bg-white border border-[#C1622F]/30' : ''
-          }`}>
-            <Search size={14} className="text-gray-400 shrink-0" />
-            <input
-              value={searchQuery}
-              onChange={e => onSearchChange(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              placeholder={phSearch}
-              className="flex-1 bg-transparent text-sm text-gray-700 placeholder-gray-400 focus:outline-none min-w-0"
-            />
-            {searchQuery && (
-              <button onClick={() => onSearchChange('')} className="text-gray-400 hover:text-gray-600 shrink-0">
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="flex-1" />
-
-        {/* Right Controls */}
-        <div className="flex items-center gap-2">
-
-          {/* Language Selector */}
-          <div className="relative" ref={langRef}>
-            <button onClick={() => setLangOpen(v => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-stone-200 bg-white hover:border-[#C1622F]/40 transition-colors text-gray-700">
-              {currentLang.label}
-              <ChevronDown size={11} className={`transition-transform ${langOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {langOpen && (
-              <div className="absolute right-0 top-10 w-40 bg-white rounded-xl shadow-xl border border-stone-200 overflow-hidden z-50">
-                {LANGUAGES.map(l => (
-                  <button key={l.code} onClick={() => { setLang(l.code); setLangOpen(false); }}
-                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors flex items-center justify-between ${
-                      lang === l.code ? 'bg-amber-50 text-[#C1622F] font-semibold' : 'text-gray-700 hover:bg-stone-50'
-                    }`}>
-                    <span>{l.label}</span>
-                    {l.code !== 'en' && <span className="text-xs text-gray-400">{l.native}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="flex items-center justify-end gap-2">
+          <LanguageSelect />
 
           {/* Notification Bell */}
           <div className="relative" ref={bellRef}>
-            <button onClick={() => setBellOpen(v => !v)}
-              className="relative w-9 h-9 flex items-center justify-center rounded-xl hover:bg-stone-100 transition-colors text-gray-600">
+            <button onClick={() => setBellOpen(v => !v)} aria-label="Notifications"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-600 transition-colors hover:bg-stone-100">
               <Bell size={18} />
               {unread > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#C1622F] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#C1622F] text-[9px] font-bold text-white">
                   {unread > 9 ? '9+' : unread}
                 </span>
               )}
             </button>
             {bellOpen && (
-              <div className="absolute right-0 top-11 w-72 bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden z-50">
-                <div className="px-4 py-3 border-b border-stone-100">
+              <div className="absolute right-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl">
+                <div className="border-b border-stone-100 px-4 py-3">
                   <p className="text-sm font-bold text-gray-900"><TranslatedText text="Notifications" /></p>
                 </div>
                 <div className="max-h-64 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <p className="text-xs text-gray-400 text-center py-8">
+                    <p className="py-8 text-center text-xs text-gray-400">
                       <TranslatedText text="No notifications yet" />
                     </p>
                   ) : notifications.map((n, i) => (
-                    <div key={i} className={`px-4 py-3 border-b border-stone-50 last:border-0 ${!n.read ? 'bg-amber-50/50' : ''}`}>
+                    <div key={i} className={`border-b border-stone-50 px-4 py-3 last:border-0 ${!n.read ? 'bg-amber-50/50' : ''}`}>
                       <p className="text-xs font-medium text-gray-800">{n.message}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">{n.time}</p>
+                      <p className="mt-0.5 text-xs text-gray-400">{n.time}</p>
                     </div>
                   ))}
                 </div>
@@ -165,17 +77,14 @@ export default function CustomerNavbar({ activeView, onViewChange, searchQuery, 
         </div>
       </div>
 
-      {/* Mobile Nav */}
-      <div className="md:hidden flex gap-1 px-4 pb-2 overflow-x-auto">
+      {/* Mobile tabs */}
+      <nav className="flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="Main">
         {NAV_LINKS.map(({ key, label }) => (
-          <button key={key} onClick={() => onViewChange(key)}
-            className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              activeView === key ? 'bg-[#C1622F] text-white' : 'bg-stone-100 text-gray-600'
-            }`}>
+          <button key={key} onClick={() => onViewChange(key)} className={chipClass(activeView === key)}>
             <TranslatedText text={label} />
           </button>
         ))}
-      </div>
+      </nav>
     </header>
   );
 }

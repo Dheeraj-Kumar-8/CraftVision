@@ -19,6 +19,7 @@ app.use('/api/artisan', require('./routes/artisan'));
 app.use('/api/chatbot', require('./routes/chatbot'));
 app.use('/api/profile', require('./routes/profile'));
 app.use('/api/requests', require('./routes/requestImages'));
+app.use('/api/orders', require('./routes/orders'));
 
 async function seedDemoAccounts() {
   const LoginCredential = require('./models/LoginCredential');

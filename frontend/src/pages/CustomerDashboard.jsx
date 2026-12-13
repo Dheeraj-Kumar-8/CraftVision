@@ -3,12 +3,13 @@ import api from '../api';
 import CustomerNavbar from '../components/CustomerNavbar';
 import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import ExploreView from '../components/explore/ExploreView';
+import CustomerOrdersView from '../components/orders/CustomerOrdersView';
 import BackgroundVideo from '../components/BackgroundVideo';
 import RequestView from '../components/request/RequestView';
 import { ReferenceImages, DesignNotes, ContactDetails } from '../components/request/RequestExtras';
-import { LanguageProvider, TranslatedText, useTOptions } from '../LanguageContext';
+import { LanguageProvider, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
-  Clock, CheckCircle2, Loader2,
+  Clock, CheckCircle2, Loader2, Search, X,
   ChevronDown, ChevronUp, ImageIcon
 } from 'lucide-react';
 
@@ -91,10 +92,11 @@ function AnalysisCard({ analysis }) {
   );
 }
 
-function RequestsView({ searchQuery }) {
+function RequestsView({ searchQuery, onSearchChange }) {
   const [requirements, setRequirements] = useState([]);
   const [fetching, setFetching]         = useState(true);
   const [expanded, setExpanded]         = useState({});
+  const tSearch = useT('Search by product, material, colour, pattern or style');
 
   const fieldLabels = ['Colour','Pattern','Style','Size','Budget'];
   const tLabels     = useTOptions(fieldLabels);
@@ -144,6 +146,25 @@ function RequestsView({ searchQuery }) {
             {requirements.length} <TranslatedText text={requirements.length !== 1 ? 'requests submitted' : 'request submitted'} />
           </p>
         </div>
+      </div>
+
+      <div className="relative mb-5">
+        <Search size={15} aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={e => onSearchChange(e.target.value)}
+          placeholder={tSearch}
+          aria-label={tSearch}
+          className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-800 placeholder-gray-400 transition-all focus:border-[#C1622F] focus:outline-none focus:ring-2 focus:ring-[#C1622F]/30 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {searchQuery && (
+          <button type="button" onClick={() => onSearchChange('')} aria-label="Clear search"
+            className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:bg-stone-100 hover:text-gray-600">
+            <X size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {filtered.length === 0 ? (
@@ -261,14 +282,13 @@ function CustomerDashboardInner() {
       <CustomerNavbar
         activeView={view}
         onViewChange={v => { setView(v); setSearchQuery(''); }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
         notifications={notifications}
       />
       <main className="max-w-7xl mx-auto px-4 pt-6 pb-24">
-        {view === 'explore'  && <ExploreView  searchQuery={searchQuery} onSearchChange={setSearchQuery} onCustomize={handleCustomize} />}
+        {view === 'explore'  && <ExploreView  searchQuery={searchQuery} onSearchChange={setSearchQuery} onCustomize={handleCustomize} onGoToOrders={() => setView('orders')} />}
         {view === 'request'  && <RequestView  prefill={prefillForm} onSuccess={() => setView('requests')} />}
-        {view === 'requests' && <RequestsView searchQuery={searchQuery} />}
+        {view === 'requests' && <RequestsView searchQuery={searchQuery} onSearchChange={setSearchQuery} />}
+        {view === 'orders'   && <CustomerOrdersView />}
       </main>
 
       <ChatbotLauncher role="customer" />

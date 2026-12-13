@@ -17,14 +17,16 @@ function Detail({ label, children }) {
   );
 }
 
-export default function ProductDetailsModal({ item, onClose, onCustomize }) {
+export default function ProductDetailsModal({ item, onClose, onCustomize, onBuy }) {
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const dialogRef = useRef(null);
   const n = item.images.length;
   const tClose = useT('Close');
   const tCustomize = useT('Customize this design');
+  const tBuy = useT('Buy now');
   const price = item.isLive ? (item.budget ? `₹${item.budget}` : null) : formatPrice(item);
+  const canBuy = item.isLive && item.priceInr > 0;
 
   // Lock page scroll and restore focus to the opener when the dialog closes.
   useEffect(() => {
@@ -112,10 +114,21 @@ export default function ProductDetailsModal({ item, onClose, onCustomize }) {
               </p>
             )}
 
-            <button type="button" onClick={() => onCustomize(item)}
-              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#B85C38] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#7C3F25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3F25] md:mt-auto">
-              {tCustomize} <ArrowRight size={14} aria-hidden="true" />
-            </button>
+            <div className="mt-5 flex flex-col gap-2 md:mt-auto">
+              {canBuy && (
+                <button type="button" onClick={() => onBuy(item)}
+                  className="cv-btn cv-btn-primary w-full !min-h-11">
+                  {tBuy} · ₹{Number(item.priceInr).toLocaleString('en-IN')}
+                </button>
+              )}
+              <button type="button" onClick={() => onCustomize(item)}
+                className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3F25] ${
+                  canBuy
+                    ? 'border border-[#E8D9C8] bg-white text-[#292524] hover:bg-[#F3EBDF]'
+                    : 'bg-[#B85C38] text-white hover:bg-[#7C3F25]'}`}>
+                {tCustomize} <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

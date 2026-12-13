@@ -3,24 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../AuthContext';
 import api from '../api';
-import { Loader2, Zap, Sparkles, ArrowLeft, Palette, ShoppingBag } from 'lucide-react';
+import { Loader2, Zap, ArrowLeft, Palette, ShoppingBag } from 'lucide-react';
 import { Avatar } from '../components/ProfileMenu';
-
-// Pottery wheel SVG icon
-function PotteryIcon({ size = 40, className = '' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className}>
-      <ellipse cx="32" cy="52" rx="18" ry="5" fill="currentColor" opacity="0.3" />
-      <path d="M20 48 C16 40 14 30 16 20 C18 12 24 8 32 8 C40 8 46 12 48 20 C50 30 48 40 44 48 Z" fill="currentColor" opacity="0.15" />
-      <path d="M22 46 C18 38 17 28 19 20 C21 13 26 10 32 10 C38 10 43 13 45 20 C47 28 46 38 42 46 Z" stroke="currentColor" strokeWidth="2" fill="none" />
-      <ellipse cx="32" cy="20" rx="10" ry="4" stroke="currentColor" strokeWidth="1.5" fill="none" />
-      <ellipse cx="32" cy="30" rx="13" ry="4" stroke="currentColor" strokeWidth="1.5" fill="none" />
-      <ellipse cx="32" cy="40" rx="11" ry="3.5" stroke="currentColor" strokeWidth="1.5" fill="none" />
-      <line x1="32" y1="8" x2="32" y2="52" stroke="currentColor" strokeWidth="1" opacity="0.4" />
-      <circle cx="32" cy="52" r="3" fill="currentColor" opacity="0.5" />
-    </svg>
-  );
-}
+import PotteryLogo from '../components/PotteryLogo';
 
 // Login background using provided login-bg.avif
 function PotteryBackground() {
@@ -48,12 +33,10 @@ const ROLE_OPTIONS = [
   },
 ];
 
-const EMPTY_REGISTER = {
-  fullName: '', email: '', password: '', phone: '', city: '',
-  workshopName: '', craftSpecialty: 'Terracotta & Pottery',
-};
+// Sign-up asks for these three only (plus the role). Profile details are added later from the profile menu.
+const EMPTY_REGISTER = { fullName: '', email: '', password: '' };
 
-const INPUT = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
+const INPUT = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-3 text-base text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
 
 // Role overlay: used for a new email ("How will you use CraftVision?") and for a new Google
 // account ("Are you an Artisan or a Customer?", with the Google photo and name).
@@ -111,6 +94,7 @@ export default function AuthPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Signing in only needs email and password; the dashboard opens right away.
   const finish = (data) => {
     login(data);
     navigate(`/${data.user.role}/dashboard`);
@@ -202,49 +186,21 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex">
       {/* ── LEFT PANEL — Pottery Artisan Showcase ── */}
-      <div className="hidden lg:flex lg:w-[55%] relative flex-col justify-between p-12">
+      <div className="hidden lg:flex lg:w-[55%] relative flex-col p-12">
         <PotteryBackground />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
-            <PotteryIcon size={24} className="text-amber-200" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 backdrop-blur-sm">
+            <PotteryLogo size={32} className="text-amber-200" />
           </div>
-          <span className="text-white font-bold text-xl tracking-tight">CraftVision</span>
+          <span className="text-2xl font-bold tracking-tight text-white">CraftVision</span>
         </div>
 
-        <div className="relative z-10 flex-1 flex items-center justify-center">
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 max-w-sm w-full shadow-2xl">
-            <div className="flex items-center gap-2 mb-4">
-              <Sparkles size={16} className="text-amber-300" />
-              <span className="text-amber-300 text-xs font-semibold uppercase tracking-widest">AI-Powered Platform</span>
-            </div>
-            <h2 className="text-white text-3xl font-bold leading-tight mb-3">
-              Pottery Quality &<br />Design Vision
-            </h2>
-            <p className="text-white/70 text-sm leading-relaxed mb-6">
-              Connect with master artisans. Submit custom pottery requirements, track real-time AI defect analysis, and receive quality-scored craft reports — all in one platform.
-            </p>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: 'Craft Types', value: '7+' },
-                { label: 'AI Analysis', value: 'YOLO11' },
-                { label: 'Quality Score', value: '/10' },
-              ].map(({ label, value }) => (
-                <div key={label} className="bg-white/10 rounded-xl p-3 text-center border border-white/10">
-                  <p className="text-white font-bold text-lg">{value}</p>
-                  <p className="text-white/60 text-xs mt-0.5">{label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-10 flex flex-wrap gap-2">
-          {['Terracotta', 'Stoneware', 'Blue Pottery', 'Black Clay', 'Ceramic'].map(t => (
-            <span key={t} className="text-xs text-white/60 bg-white/10 border border-white/15 px-3 py-1 rounded-full backdrop-blur-sm">
-              {t}
-            </span>
-          ))}
+        <div className="relative z-10 mt-12 max-w-md">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">AI-Powered Platform</p>
+          <h2 className="mt-3 text-4xl font-bold leading-tight text-white">
+            Pottery Quality &<br />Design Vision
+          </h2>
         </div>
       </div>
 
@@ -252,7 +208,7 @@ export default function AuthPage() {
       <div className="flex-1 flex items-center justify-center bg-stone-50 p-6 lg:p-12">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
-            <PotteryIcon size={28} className="text-[#C1622F]" />
+            <PotteryLogo size={28} className="text-[#C1622F]" />
             <span className="text-2xl font-bold text-gray-900">CraftVision</span>
           </div>
 
@@ -260,17 +216,17 @@ export default function AuthPage() {
             <form onSubmit={submitRegister} className="space-y-3">
               <div className="flex items-center justify-between mb-2">
                 <button type="button" onClick={() => setStep('login')}
-                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-[#C1622F]">
+                  className="flex items-center gap-1 text-sm text-gray-500 hover:text-[#C1622F]">
                   <ArrowLeft size={12} /> Back to sign in
                 </button>
                 <button type="button" onClick={() => setStep('role')}
-                  className="text-xs font-semibold text-[#C1622F] hover:underline capitalize">
+                  className="text-sm font-semibold text-[#C1622F] hover:underline capitalize">
                   {regRole} · change
                 </button>
               </div>
               <div className="mb-4">
-                <h1 className="text-2xl font-bold text-gray-900">Create your account</h1>
-                <p className="text-gray-500 text-sm mt-1">
+                <h1 className="text-3xl font-bold tracking-tight text-gray-900">Create your account</h1>
+                <p className="mt-1.5 text-base text-gray-500">
                   {regRole === 'artisan' ? 'Join the artisan community today' : 'Start exploring handcrafted pottery'}
                 </p>
               </div>
@@ -278,29 +234,19 @@ export default function AuthPage() {
               <input className={INPUT} placeholder="Full Name *" value={regForm.fullName} onChange={setReg('fullName')} required />
               <input className={INPUT} type="email" placeholder="Email address *" value={regForm.email} onChange={setReg('email')} required />
               <input className={INPUT} type="password" minLength={6} placeholder="Password (min 6 characters) *" value={regForm.password} onChange={setReg('password')} required />
-              <div className="grid grid-cols-2 gap-3">
-                <input className={INPUT} placeholder="Phone" value={regForm.phone} onChange={setReg('phone')} />
-                <input className={INPUT} placeholder="City" value={regForm.city} onChange={setReg('city')} />
-              </div>
-              {regRole === 'artisan' && (
-                <div className="grid grid-cols-2 gap-3">
-                  <input className={INPUT} placeholder="Workshop / Studio Name" value={regForm.workshopName} onChange={setReg('workshopName')} />
-                  <input className={INPUT} placeholder="Craft Specialty" value={regForm.craftSpecialty} onChange={setReg('craftSpecialty')} />
-                </div>
-              )}
 
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-3 py-2.5 rounded-xl">{error}</div>}
 
               <button type="submit" disabled={loading}
-                className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
+                className="w-full bg-[#C1622F] text-white py-3 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-base flex items-center justify-center gap-2 shadow-sm">
                 {loading ? <><Loader2 size={15} className="animate-spin" /> Please wait…</> : 'Create Account'}
               </button>
             </form>
           ) : (
             <>
               <div className="mb-6">
-                <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-                <p className="text-gray-500 text-sm mt-1">Sign in to your CraftVision account</p>
+                <h1 className="text-3xl font-bold tracking-tight text-gray-900">Welcome back</h1>
+                <p className="mt-1.5 text-base text-gray-500">Sign in to your CraftVision account</p>
               </div>
 
               <div className="flex justify-center mb-5">
@@ -316,7 +262,7 @@ export default function AuthPage() {
 
               <div className="flex items-center gap-3 mb-5">
                 <div className="flex-1 h-px bg-stone-200" />
-                <span className="text-xs text-gray-400">or continue with email</span>
+                <span className="text-sm text-gray-400">or continue with email</span>
                 <div className="flex-1 h-px bg-stone-200" />
               </div>
 
@@ -326,15 +272,15 @@ export default function AuthPage() {
                 <input type="password" placeholder="Password" value={loginForm.password} required
                   onChange={e => setLoginForm(f => ({ ...f, password: e.target.value }))} className={INPUT} />
 
-                {error && <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">{error}</div>}
+                {error && <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-3 py-2.5 rounded-xl">{error}</div>}
 
                 <button type="submit" disabled={loading}
-                  className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
+                  className="w-full bg-[#C1622F] text-white py-3 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-base flex items-center justify-center gap-2 shadow-sm">
                   {loading ? <><Loader2 size={15} className="animate-spin" /> Please wait…</> : 'Sign In'}
                 </button>
               </form>
 
-              <p className="mt-4 text-center text-xs text-gray-500">
+              <p className="mt-5 text-center text-sm text-gray-500">
                 New to CraftVision?{' '}
                 <button type="button" onClick={() => openCreate(loginForm.email)}
                   className="font-semibold text-[#C1622F] hover:underline">
@@ -343,13 +289,13 @@ export default function AuthPage() {
               </p>
 
               <details className="mt-6 pt-5 border-t border-stone-200">
-                <summary className="cursor-pointer text-center text-xs text-gray-400 flex items-center gap-1.5 justify-center list-none">
+                <summary className="cursor-pointer text-center text-sm text-gray-400 flex items-center gap-1.5 justify-center list-none">
                   <Zap size={11} className="text-amber-500" /> Quick demo login
                 </summary>
                 <div className="grid grid-cols-2 gap-2.5 mt-3">
                   {[['customer', 'Demo Customer'], ['artisan', 'Demo Artisan']].map(([r, label]) => (
                     <button key={r} type="button" onClick={() => demoLogin(r)} disabled={loading}
-                      className="border border-stone-200 bg-white text-gray-700 py-2 rounded-xl text-xs font-semibold hover:bg-stone-50 hover:border-[#C1622F]/40 disabled:opacity-50 transition-all">
+                      className="border border-stone-200 bg-white text-gray-700 py-2.5 rounded-xl text-sm font-semibold hover:bg-stone-50 hover:border-[#C1622F]/40 disabled:opacity-50 transition-all">
                       {label}
                     </button>
                   ))}

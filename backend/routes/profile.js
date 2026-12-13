@@ -1,21 +1,15 @@
 // /api/profile: the signed-in user's extended profile (user_details), linked to login_credentials.
-const fs = require('fs');
-const path = require('path');
+// Uploaded photos are stored in MongoDB (user_details.photo), not on disk.
 const router = require('express').Router();
+const mongoose = require('mongoose');
 const multer = require('multer');
 const auth = require('../middleware/authMiddleware');
 const LoginCredential = require('../models/LoginCredential');
 const UserDetail = require('../models/UserDetail');
 
-const PROFILE_DIR = path.join(__dirname, '../uploads/profiles');
-fs.mkdirSync(PROFILE_DIR, { recursive: true });
-
 const ALLOWED_IMAGE = /^image\/(jpeg|png|webp|gif)$/;
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, PROFILE_DIR),
-    filename: (req, file, cb) => cb(null, `${req.user.id}-${Date.now()}${path.extname(file.originalname).toLowerCase()}`)
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(
     ALLOWED_IMAGE.test(file.mimetype) ? null : new Error('Only JPG, PNG, WEBP or GIF images are allowed'),
@@ -31,12 +25,19 @@ function uploadPhoto(req, res, next) {
   });
 }
 
-const PERSONAL_FIELDS = ['fullName', 'phone', 'city', 'state', 'address', 'bio'];
+const PERSONAL_FIELDS = ['phone', 'city', 'state', 'address', 'bio'];
 const ARTISAN_FIELDS = ['workshopName', 'craftSpecialty'];
 const CUSTOMER_FIELDS = ['preferredPotteryStyle'];
 
-function present(value) {
-  return value !== undefined && value !== null;
+// Text fields the request included. A non-empty value is saved; an empty value removes the stored
+// key, so the document only ever holds values the user actually entered.
+function applyText(set, unset, body, fields) {
+  for (const f of fields) {
+    if (body[f] === undefined) continue;
+    const value = String(body[f]).trim();
+    if (value) set[f] = value;
+    else unset[f] = '';
+  }
 }
 
 function publicProfile(cred, profile) {
@@ -56,7 +57,8 @@ router.get('/me', auth(['customer', 'artisan']), async (req, res) => {
 });
 
 // PUT /api/profile/me  (JSON, or multipart/form-data with an optional `profilePhoto` file)
-// Optional text field `useGooglePhoto=true` switches the photo back to the saved Google picture.
+// Only the fields sent are changed. Optional text field `useGooglePhoto=true` switches the photo
+// back to the saved Google picture.
 router.put('/me', auth(['customer', 'artisan']), uploadPhoto, async (req, res) => {
   try {
     const cred = await LoginCredential.findById(req.user.id);
@@ -64,40 +66,65 @@ router.put('/me', auth(['customer', 'artisan']), uploadPhoto, async (req, res) =
     if (!cred || !profile) return res.status(404).json({ message: 'Account not found' });
 
     const body = req.body || {};
-    for (const f of PERSONAL_FIELDS) {
-      if (present(body[f])) profile[f] = String(body[f]).trim();
+    const set = { isProfileComplete: true, updatedAt: new Date() };
+    const unset = {};
+
+    if (body.fullName !== undefined) {
+      const fullName = String(body.fullName).trim();
+      if (!fullName) return res.status(400).json({ message: 'Full name is required' });
+      set.fullName = fullName;
     }
-    if (!profile.fullName) return res.status(400).json({ message: 'Full name is required' });
+    applyText(set, unset, body, PERSONAL_FIELDS);
 
     if (cred.role === 'artisan') {
-      for (const f of ARTISAN_FIELDS) {
-        if (present(body[f])) profile[f] = String(body[f]).trim();
-      }
-      if (present(body.experienceYears) && body.experienceYears !== '') {
-        const years = Number(body.experienceYears);
-        if (!Number.isFinite(years) || years < 0 || years > 80) {
-          return res.status(400).json({ message: 'Years of experience must be between 0 and 80' });
+      applyText(set, unset, body, ARTISAN_FIELDS);
+      if (body.experienceYears !== undefined) {
+        const raw = String(body.experienceYears).trim();
+        if (raw === '') {
+          unset.experienceYears = '';
+        } else {
+          const years = Number(raw);
+          if (!Number.isFinite(years) || years < 0 || years > 80) {
+            return res.status(400).json({ message: 'Years of experience must be between 0 and 80' });
+          }
+          set.experienceYears = Math.floor(years);
         }
-        profile.experienceYears = Math.floor(years);
       }
     } else {
-      for (const f of CUSTOMER_FIELDS) {
-        if (present(body[f])) profile[f] = String(body[f]).trim();
-      }
+      applyText(set, unset, body, CUSTOMER_FIELDS);
     }
 
     if (req.file) {
-      profile.profilePhoto = `/uploads/profiles/${req.file.filename}`;
+      set.photo = req.file.buffer;
+      set.photoType = req.file.mimetype;
+      // The version query changes on each upload, so browsers never show an old photo.
+      set.profilePhoto = `/api/profile/photo/${cred._id}?v=${Date.now()}`;
     } else if (body.useGooglePhoto === 'true' && profile.googlePhoto) {
-      profile.profilePhoto = profile.googlePhoto;
+      set.profilePhoto = profile.googlePhoto;
+      unset.photo = '';
+      unset.photoType = '';
     }
 
-    profile.isProfileComplete = true;
-    profile.updatedAt = new Date();
-    await profile.save();
-    res.json(publicProfile(cred, profile));
+    const update = { $set: set };
+    if (Object.keys(unset).length) update.$unset = unset;
+    const saved = await UserDetail.findByIdAndUpdate(profile._id, update, { new: true });
+    res.json(publicProfile(cred, saved));
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+// GET /api/profile/photo/:credentialId  (no login: <img> tags cannot send the token)
+router.get('/photo/:credentialId', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.credentialId)) return res.status(404).end();
+    const profile = await UserDetail.findOne({ credentialId: req.params.credentialId }).select('+photo +photoType');
+    if (!profile || !profile.photo) return res.status(404).end();
+    res.set('Content-Type', profile.photoType || 'application/octet-stream');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.send(profile.photo);
+  } catch (err) {
+    res.status(500).end();
   }
 });
 

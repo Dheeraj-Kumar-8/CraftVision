@@ -1,44 +1,77 @@
 // Floating chatbot button, styled to match the CraftAI button (same size, gradient, shadow and
-// Bot icon). A one-line tip points at it until the user dismisses it or opens the chat; that
-// choice is remembered in localStorage so the tip doesn't return on every visit.
-import { useState } from 'react';
+// Bot icon). Beside it, a tip types out "Need help? Ask CraftAI" letter by letter after a green
+// dot, stays on screen for a moment, fades away, and comes back after a pause. Clicking the tip
+// opens the chat; the X hides it until its next cycle.
+import { useEffect, useState } from 'react';
 import { Bot, X } from 'lucide-react';
 import ChatbotPanel from './ChatbotPanel';
-import { TranslatedText } from '../LanguageContext';
+import { useT } from '../LanguageContext';
 
 const OPEN_BACKGROUND = 'linear-gradient(135deg, #374151, #1f2937)';
 const CLOSED_BACKGROUND = 'linear-gradient(135deg, #C1622F, #8B3A1E)';
-const TIP_KEY = 'craftvision-chatbot-tip-dismissed';
 
-function readDismissed() {
-  try { return localStorage.getItem(TIP_KEY) === '1'; } catch { return false; }
-}
+const TIP_TEXT = 'Need help? Ask CraftAI';
+const TYPE_MS = 70;    // delay between letters
+const HOLD_MS = 4000;  // full tip stays on screen
+const FADE_MS = 500;   // fade-out before it goes
+const REST_MS = 5 * 60 * 1000;  // hidden for 5 minutes before it types out again
 
+// Tip cycle: typing -> hold -> fading -> rest -> typing ...
 export default function ChatbotLauncher({ role }) {
   const [open, setOpen] = useState(false);
-  const [tipDismissed, setTipDismissed] = useState(readDismissed);
-  const showTip = !open && !tipDismissed;
+  const [phase, setPhase] = useState('typing');
+  const [count, setCount] = useState(0);
+  const label = useT(TIP_TEXT);
+  // Array.from splits by character, so letters are never cut in half
+  const chars = Array.from(label || TIP_TEXT);
+  const showTip = !open;
+  const tipVisible = showTip && phase !== 'rest';
 
-  const dismissTip = () => {
-    setTipDismissed(true);
-    try { localStorage.setItem(TIP_KEY, '1'); } catch { /* storage unavailable: tip just reappears */ }
-  };
+  useEffect(() => {
+    if (!showTip) return undefined; // chat is open: pause the cycle
+    let timer;
+    if (phase === 'typing') {
+      timer = setTimeout(() => {
+        setCount(c => Math.min(c + 1, chars.length));
+        if (count + 1 >= chars.length) setPhase('hold');
+      }, TYPE_MS);
+    } else if (phase === 'hold') {
+      timer = setTimeout(() => setPhase('fading'), HOLD_MS);
+    } else if (phase === 'fading') {
+      timer = setTimeout(() => setPhase('rest'), FADE_MS);
+    } else {
+      timer = setTimeout(() => {
+        setCount(0);
+        setPhase('typing');
+      }, REST_MS);
+    }
+    return () => clearTimeout(timer);
+  }, [showTip, phase, count, chars.length]);
 
-  const openChat = () => {
-    dismissTip();
-    setOpen(true);
-  };
+  const dismissTip = () => setPhase('rest');
 
   return (
     <>
-      {showTip && (
-        <div className="fixed bottom-24 right-6 z-40 flex items-center gap-1 bg-white rounded-xl border border-stone-200 shadow-lg pl-3 pr-1 py-1.5">
+      {tipVisible && (
+        <div
+          className={`fixed bottom-24 right-6 z-40 flex items-center gap-1 bg-white rounded-xl border border-stone-200 shadow-lg pl-2.5 pr-1 py-1.5 motion-safe:transition-opacity motion-safe:duration-500 ${phase === 'fading' ? 'opacity-0' : 'opacity-100'}`}
+        >
           <button
             type="button"
-            onClick={openChat}
-            className="text-xs font-semibold text-gray-800 whitespace-nowrap hover:text-[#C1622F] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 rounded"
+            onClick={() => setOpen(true)}
+            aria-label={label}
+            className="flex items-center gap-2 text-xs font-semibold text-gray-800 whitespace-nowrap hover:text-[#C1622F] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-stone-400 rounded px-1"
           >
-            <TranslatedText text="Need help? Ask CraftAI" />
+            <span aria-hidden="true" className="relative flex h-2 w-2 shrink-0">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+            </span>
+            <span aria-hidden="true" className="inline-flex items-center whitespace-pre">
+              {chars.slice(0, count).join('')}
+              {phase === 'typing' && (
+                <span className="ml-0.5 inline-block h-3 w-[2px] bg-gray-700 motion-safe:animate-pulse" />
+              )}
+            </span>
           </button>
           <button
             type="button"

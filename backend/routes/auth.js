@@ -8,6 +8,9 @@ const UserDetail = require('../models/UserDetail');
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const ROLES = ['customer', 'artisan'];
 
+// Google photo fields, only when Google actually sent a picture.
+const googlePhotoFields = (url) => (url ? { profilePhoto: url, googlePhoto: url } : {});
+
 function signToken(cred) {
   return jwt.sign({ id: cred._id, email: cred.email, role: cred.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
 }
@@ -55,10 +58,11 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// POST /api/auth/register  { fullName, email, password, role, phone, city, workshopName, craftSpecialty }
+// POST /api/auth/register  { fullName, email, password, role }
+// Only these four are asked at sign-up. Profile details are asked later, at sign-in.
 router.post('/register', async (req, res) => {
   try {
-    const { fullName, password, role, phone, city, workshopName, craftSpecialty } = req.body;
+    const { fullName, password, role } = req.body;
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!fullName?.trim() || !email || !password || !ROLES.includes(role)) {
       return res.status(400).json({ message: 'Full name, email, password and a valid role are required' });
@@ -71,15 +75,7 @@ router.post('/register', async (req, res) => {
     }
     const { cred, profile } = await createAccount({
       cred: { email, password: await bcrypt.hash(String(password), 10), role, authProvider: 'local' },
-      profileFields: {
-        fullName: fullName.trim(),
-        phone: phone || '',
-        city: city || '',
-        ...(role === 'artisan' ? {
-          workshopName: workshopName || '',
-          ...(craftSpecialty ? { craftSpecialty } : {})
-        } : {})
-      }
+      profileFields: { fullName: fullName.trim() }
     });
     res.json(sessionPayload(cred, profile));
   } catch (err) {
@@ -117,7 +113,7 @@ router.post('/google', async (req, res) => {
       if (!profile) {
         profile = await UserDetail.create({
           credentialId: existing._id, email, role: existing.role,
-          fullName: payload.name || email, profilePhoto: googlePhoto, googlePhoto
+          fullName: payload.name || email, ...googlePhotoFields(googlePhoto)
         });
       } else {
         if (googlePhoto && profile.googlePhoto !== googlePhoto) profile.googlePhoto = googlePhoto;
@@ -137,7 +133,7 @@ router.post('/google', async (req, res) => {
 
     const { cred, profile } = await createAccount({
       cred: { email, role, authProvider: 'google', googleId: payload.sub },
-      profileFields: { fullName: payload.name || email, profilePhoto: googlePhoto, googlePhoto }
+      profileFields: { fullName: payload.name || email, ...googlePhotoFields(googlePhoto) }
     });
     res.json({ status: 'LOGGED_IN', ...sessionPayload(cred, profile) });
   } catch (err) {

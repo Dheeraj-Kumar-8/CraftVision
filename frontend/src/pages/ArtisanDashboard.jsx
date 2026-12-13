@@ -3,6 +3,7 @@ import api from '../api';
 import ArtisanNavbar from '../components/ArtisanNavbar';
 import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import BackgroundVideo from '../components/BackgroundVideo';
+import ArtisanOrdersTab from '../components/orders/ArtisanOrdersTab';
 import { ReferenceImages, DesignNotes, ContactDetails } from '../components/request/RequestExtras';
 import { LanguageProvider, useLanguage, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
@@ -763,6 +764,7 @@ function ArtisanDashboardInner() {
           />
         )}
         {activeTab === 'price' && <PriceTab />}
+        {activeTab === 'orders' && <ArtisanOrdersTab />}
         </div>
       </main>
 
