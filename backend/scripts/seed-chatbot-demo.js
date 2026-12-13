@@ -10,7 +10,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const User = require('../models/User');
+const LoginCredential = require('../models/LoginCredential');
+const UserDetail = require('../models/UserDetail');
 const Requirement = require('../models/Requirement');
 const { nextSeq } = require('../services/requirements');
 
@@ -60,12 +61,17 @@ async function main() {
 
   const users = {};
   for (const u of DEMO_USERS) {
-    const doc = await User.findOneAndUpdate(
+    const cred = await LoginCredential.findOneAndUpdate(
       { email: u.email },
-      { $set: { name: u.name, role: u.role, language: u.language, password: hashed } },
-      { upsert: true, new: true }
+      { $set: { role: u.role, password: hashed, authProvider: 'local' } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
     );
-    users[u.key] = doc;
+    await UserDetail.findOneAndUpdate(
+      { credentialId: cred._id },
+      { $set: { email: u.email, role: u.role, fullName: u.name, language: u.language, isProfileComplete: true } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    users[u.key] = { _id: cred._id, name: u.name };
   }
 
   const customerIds = [users.priya._id, users.arjun._id];

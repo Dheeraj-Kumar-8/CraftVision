@@ -4,10 +4,12 @@ const Requirement = require('../models/Requirement');
 const Analysis = require('../models/Analysis');
 const ArtisanProduct = require('../models/ArtisanProduct');
 const { createCustomerRequirement } = require('../services/requirements');
+const { displayName } = require('../services/profiles');
 
 router.post('/requirements', auth(['customer']), async (req, res) => {
   try {
-    const requirement = await createCustomerRequirement(req.user, req.body);
+    const name = await displayName(req.user.id);
+    const requirement = await createCustomerRequirement({ id: req.user.id, name }, req.body);
     res.json(requirement);
   } catch (err) {
     res.status(500).json({ message: err.message });

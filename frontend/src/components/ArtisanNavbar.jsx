@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { useAuth } from '../AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, User } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useLanguage, TranslatedText } from '../LanguageContext';
+import ProfileMenu from './ProfileMenu';
 
 const LANGUAGES = [
   { code: 'en', label: 'EN',       native: 'English'  },
@@ -35,24 +34,18 @@ function KilnIcon() {
 }
 
 export default function ArtisanNavbar({ activeTab, onTabChange, pendingCount = 0 }) {
-  const { auth, logout } = useAuth();
-  const navigate = useNavigate();
   const { lang, setLang } = useLanguage();
-  const [profileOpen, setProfileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
-  const profileRef = useRef(null);
   const langRef = useRef(null);
 
   useEffect(() => {
     const handler = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
       if (langRef.current && !langRef.current.contains(e.target)) setLangOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleLogout = () => { logout(); navigate('/login'); };
   const currentLang = LANGUAGES.find(l => l.code === lang) || LANGUAGES[0];
 
   return (
@@ -114,31 +107,7 @@ export default function ArtisanNavbar({ activeTab, onTabChange, pendingCount = 0
             )}
           </div>
 
-          {/* Profile Dropdown */}
-          <div className="relative" ref={profileRef}>
-            <button onClick={() => setProfileOpen(v => !v)}
-              className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl hover:bg-stone-100 transition-colors">
-              <div className="w-7 h-7 rounded-lg bg-purple-100 flex items-center justify-center">
-                <User size={14} className="text-purple-600" />
-              </div>
-              <span className="text-sm font-medium text-gray-700 hidden sm:block max-w-[90px] truncate">{auth?.name}</span>
-              <ChevronDown size={12} className={`text-gray-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {profileOpen && (
-              <div className="absolute right-0 top-11 w-52 bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden z-50">
-                <div className="px-4 py-3 border-b border-stone-100">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{auth?.name}</p>
-                  <span className="inline-block mt-1 text-xs font-semibold bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">
-                    <TranslatedText text="Artisan" />
-                  </span>
-                </div>
-                <button onClick={handleLogout}
-                  className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors">
-                  <LogOut size={14} /> <TranslatedText text="Logout" />
-                </button>
-              </div>
-            )}
-          </div>
+          <ProfileMenu />
         </div>
       </div>
 

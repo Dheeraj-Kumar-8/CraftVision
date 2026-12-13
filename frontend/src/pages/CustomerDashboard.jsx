@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import api from '../api';
 import CustomerNavbar from '../components/CustomerNavbar';
-import CustomerAIPanel from '../components/CustomerAIPanel';
 import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import { LanguageProvider, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
   PlusCircle, Clock, CheckCircle2, Loader2,
-  ChevronDown, ChevronUp, ImageIcon, Sparkles, ArrowRight, Bot
+  ChevronDown, ChevronUp, ImageIcon, Sparkles, ArrowRight
 } from 'lucide-react';
 
 const PRODUCT_TYPES = ['Pot','Vase','Diya','Planter','Pitcher','Bowl','Wall Plate','Cup Set'];
@@ -384,11 +383,20 @@ function RequestsView({ searchQuery }) {
   const tLabels     = useTOptions(fieldLabels);
   const labelMap    = Object.fromEntries(fieldLabels.map((k, i) => [k, tLabels[i]]));
 
+  // Refresh so status changes made by the artisan show up without a reload:
+  // every 15 s, and whenever the window regains focus.
   useEffect(() => {
-    api.get('/customer/requirements')
+    const load = () => api.get('/customer/requirements')
       .then(({ data }) => setRequirements(data))
       .catch(() => {})
       .finally(() => setFetching(false));
+    load();
+    const timer = setInterval(load, 15000);
+    window.addEventListener('focus', load);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', load);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -491,8 +499,6 @@ function CustomerDashboardInner() {
   const [searchQuery, setSearchQuery] = useState('');
   const [prefillForm, setPrefillForm] = useState({});
   const [notifications, setNotifications] = useState([]);
-  const [aiOpen, setAiOpen]           = useState(false);
-  const [aiPrefill, setAiPrefill]     = useState('');
 
   useEffect(() => {
     const poll = async () => {
@@ -514,8 +520,6 @@ function CustomerDashboardInner() {
   }, []);
 
   const handleCustomize = (item) => {
-    // Pre-fill the AI panel with the item details so customer can ask about it
-    setAiPrefill(`I want a ${item.name} — ${item.material}, ${item.style} style, ${item.pattern} pattern, ${item.size} size.`);
     setPrefillForm({
       craft_type: 'Pottery',
       product_type: item.name.split(' ').pop(),
@@ -543,44 +547,7 @@ function CustomerDashboardInner() {
         {view === 'requests' && <RequestsView searchQuery={searchQuery} />}
       </main>
 
-      {/* CraftAI FAB — identical style to artisan portal */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
-        {!aiOpen && (
-          <div className="flex items-center gap-2 bg-gray-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg animate-fade-in">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            Ask CraftAI
-          </div>
-        )}
-        <button
-          onClick={() => { setAiPrefill(''); setAiOpen(v => !v); }}
-          aria-label="Open CraftAI Assistant"
-          className="relative w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
-          style={{
-            background: aiOpen
-              ? 'linear-gradient(135deg, #374151, #1f2937)'
-              : 'linear-gradient(135deg, #C1622F, #8B3A1E)',
-            boxShadow: aiOpen
-              ? '0 8px 32px rgba(55,65,81,0.5)'
-              : '0 8px 32px rgba(193,98,47,0.55)'
-          }}>
-          {!aiOpen && (
-            <span className="absolute inset-0 rounded-full animate-ping opacity-30"
-              style={{ background: 'rgba(193,98,47,0.6)' }} />
-          )}
-          {aiOpen
-            ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            : <Bot size={24} color="white" />
-          }
-        </button>
-      </div>
-
       <ChatbotLauncher role="customer" />
-
-      <CustomerAIPanel
-        open={aiOpen}
-        onClose={() => setAiOpen(false)}
-        prefillText={aiPrefill}
-      />
     </div>
   );
 }

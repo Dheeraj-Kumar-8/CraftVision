@@ -14,20 +14,25 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/customer', require('./routes/customer'));
 app.use('/api/artisan', require('./routes/artisan'));
 app.use('/api/chatbot', require('./routes/chatbot'));
+app.use('/api/profile', require('./routes/profile'));
 
 async function seedDemoAccounts() {
-  const User = require('./models/User');
+  const LoginCredential = require('./models/LoginCredential');
+  const UserDetail = require('./models/UserDetail');
   const demos = [
     { name: 'Demo Customer', email: 'customer@craftvision.in', password: 'password123', role: 'customer' },
     { name: 'Demo Artisan', email: 'artisan@craftvision.in', password: 'password123', role: 'artisan' }
   ];
   for (const demo of demos) {
-    const exists = await User.findOne({ email: demo.email });
-    if (!exists) {
-      const hashed = await bcrypt.hash(demo.password, 10);
-      await User.create({ ...demo, password: hashed });
-      console.log(`Seeded: ${demo.email}`);
-    }
+    if (await LoginCredential.exists({ email: demo.email })) continue;
+    const hashed = await bcrypt.hash(demo.password, 10);
+    const cred = await LoginCredential.create({
+      email: demo.email, password: hashed, role: demo.role, authProvider: 'local'
+    });
+    await UserDetail.create({
+      credentialId: cred._id, email: demo.email, role: demo.role, fullName: demo.name, isProfileComplete: true
+    });
+    console.log(`Seeded: ${demo.email}`);
   }
 }
 

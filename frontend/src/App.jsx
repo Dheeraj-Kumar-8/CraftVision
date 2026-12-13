@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 import AuthPage from './pages/AuthPage';
 import CustomerDashboard from './pages/CustomerDashboard';
 import ArtisanDashboard from './pages/ArtisanDashboard';
+import WelcomeSplash from './components/WelcomeSplash';
 
 function ProtectedRoute({ children, role }) {
   const { auth } = useAuth();
@@ -14,6 +15,7 @@ function ProtectedRoute({ children, role }) {
 export default function App() {
   return (
     <AuthProvider>
+      <WelcomeSplash />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<AuthPage />} />

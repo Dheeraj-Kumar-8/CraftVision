@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import ArtisanNavbar from '../components/ArtisanNavbar';
-import CraftAIPanel from '../components/CraftAIPanel';
 import ChatbotLauncher from '../chatbot/ChatbotLauncher';
 import { LanguageProvider, useLanguage, TranslatedText, useT, useTOptions } from '../LanguageContext';
 import {
   ScanLine, TrendingUp, Upload, Loader2, CheckCircle2,
-  ImageIcon, RotateCcw, IndianRupee, Bot, Wrench, Volume2,
+  ImageIcon, RotateCcw, IndianRupee, Wrench, Volume2,
   PlusCircle, Package
 } from 'lucide-react';
 
@@ -117,7 +116,7 @@ function RepairCard({ suggestions, defectStatus }) {
 }
 
 // ── Tab 1: Customer Requests ──────────────────────────────────────────────────
-function RequestsTab({ requirements, fetching, onStatusChange, onOpenCraftAI, onGoAnalysis }) {
+function RequestsTab({ requirements, fetching, onStatusChange, onGoAnalysis }) {
   const fieldLabels = ['Colour', 'Material', 'Size', 'Pattern', 'Style', 'Budget'];
   const tLabels = useTOptions(fieldLabels);
   const labelMap = Object.fromEntries(fieldLabels.map((k, i) => [k, tLabels[i]]));
@@ -159,11 +158,6 @@ function RequestsTab({ requirements, fetching, onStatusChange, onOpenCraftAI, on
                   ))}
               </div>
               <div className="flex gap-2 flex-wrap">
-                <button
-                  onClick={() => onOpenCraftAI(r)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-[#C1622F] border border-amber-200 hover:bg-amber-100 transition-colors">
-                  <Bot size={12} /> <TranslatedText text="Simplify & Translate with CraftAI" />
-                </button>
                 <button
                   onClick={() => onGoAnalysis(r)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-gray-700 border border-stone-200 hover:bg-stone-200 transition-colors">
@@ -683,8 +677,6 @@ function ArtisanDashboardInner() {
   const { lang, setLang } = useLanguage();
 
   const [activeTab, setActiveTab]       = useState('requests');
-  const [craftAIOpen, setCraftAIOpen]   = useState(false);
-  const [craftAIPrefill, setCraftAIPrefill] = useState('');
   const [requirements, setRequirements] = useState([]);
   const [fetching, setFetching]         = useState(true);
   const [analysisPrefill, setAnalysisPrefill] = useState(null);
@@ -694,27 +686,23 @@ function ArtisanDashboardInner() {
     catch {} finally { setFetching(false); }
   };
 
-  useEffect(() => { fetchRequirements(); }, []);
+  // Refresh the list so requests submitted by customers after this page loaded appear
+  // without a reload: every 15 s, and whenever the window regains focus.
+  useEffect(() => {
+    fetchRequirements();
+    const timer = setInterval(fetchRequirements, 15000);
+    window.addEventListener('focus', fetchRequirements);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', fetchRequirements);
+    };
+  }, []);
 
   const handleStatusChange = async (id, status) => {
     try {
       await api.patch(`/artisan/requirements/${id}/status`, { status });
       setRequirements(prev => prev.map(r => r._id === id ? { ...r, status } : r));
     } catch {}
-  };
-
-  const handleOpenCraftAI = (req) => {
-    const text = [
-      req.craft_type, req.product_type,
-      req.colour   && `Colour: ${req.colour}`,
-      req.material && `Material: ${req.material}`,
-      req.size     && `Size: ${req.size}`,
-      req.pattern  && `Pattern: ${req.pattern}`,
-      req.style    && `Style: ${req.style}`,
-      req.budget_inr && `Budget: ₹${req.budget_inr}`,
-    ].filter(Boolean).join(', ');
-    setCraftAIPrefill(text);
-    setCraftAIOpen(true);
   };
 
   const handleGoAnalysis = (req) => {
@@ -785,7 +773,6 @@ function ArtisanDashboardInner() {
             requirements={requirements}
             fetching={fetching}
             onStatusChange={handleStatusChange}
-            onOpenCraftAI={handleOpenCraftAI}
             onGoAnalysis={handleGoAnalysis}
           />
         )}
@@ -800,44 +787,7 @@ function ArtisanDashboardInner() {
         {activeTab === 'price' && <PriceTab />}
       </main>
 
-      {/* CraftAI FAB */}
-      <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
-        {!craftAIOpen && (
-          <div className="flex items-center gap-2 bg-gray-900 text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg animate-fade-in">
-            <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-            Ask CraftAI
-          </div>
-        )}
-        <button
-          onClick={() => { setCraftAIPrefill(''); setCraftAIOpen(v => !v); }}
-          aria-label="Open CraftAI Assistant"
-          className="relative w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95"
-          style={{
-            background: craftAIOpen
-              ? 'linear-gradient(135deg, #374151, #1f2937)'
-              : 'linear-gradient(135deg, #C1622F, #8B3A1E)',
-            boxShadow: craftAIOpen
-              ? '0 8px 32px rgba(55,65,81,0.5)'
-              : '0 8px 32px rgba(193,98,47,0.55)'
-          }}>
-          {!craftAIOpen && (
-            <span className="absolute inset-0 rounded-full animate-ping opacity-30"
-              style={{ background: 'rgba(193,98,47,0.6)' }} />
-          )}
-          {craftAIOpen
-            ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            : <Bot size={24} color="white" />
-          }
-        </button>
-      </div>
-
       <ChatbotLauncher role="artisan" />
-
-      <CraftAIPanel
-        open={craftAIOpen}
-        onClose={() => setCraftAIOpen(false)}
-        prefillText={craftAIPrefill}
-      />
     </div>
   );
 }

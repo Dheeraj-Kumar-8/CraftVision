@@ -6,6 +6,7 @@ const Requirement = require('../models/Requirement');
 const Analysis = require('../models/Analysis');
 const PricePrediction = require('../models/PricePrediction');
 const ArtisanProduct = require('../models/ArtisanProduct');
+const { displayName } = require('../services/profiles');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, '../uploads')),
@@ -211,7 +212,7 @@ router.post('/products', auth(['artisan']), upload.single('image'), async (req, 
     const image_url = req.file ? `/uploads/${req.file.filename}` : null;
     const product = await ArtisanProduct.create({
       artisanId: req.user.id,
-      artisanName: req.user.name,
+      artisanName: await displayName(req.user.id),
       title, product_type, material, colour, pattern, style, size,
       price_inr: Number(price_inr),
       description, image_url

@@ -1,7 +1,8 @@
 // Mongo access for the chatbot. The flows receive this object as a dependency,
 // so tests can pass an in-memory version with the same methods.
 const mongoose = require('mongoose');
-const User = require('../models/User');
+const LoginCredential = require('../models/LoginCredential');
+const UserDetail = require('../models/UserDetail');
 const Requirement = require('../models/Requirement');
 const ChatConversation = require('../models/ChatConversation');
 const { nextSeq, createCustomerRequirement } = require('../services/requirements');
@@ -9,12 +10,17 @@ const { nextSeq, createCustomerRequirement } = require('../services/requirements
 const MAX_MESSAGES = 200;
 
 const repo = {
+  // Returns { _id, role, name, language } built from the login credential and its profile.
   async getUser(id) {
-    return User.findById(id).lean();
+    const cred = await LoginCredential.findById(id).lean();
+    if (!cred) return null;
+    const profile = await UserDetail.findOne({ credentialId: cred._id }).lean();
+    if (!profile) return null;
+    return { _id: cred._id, role: cred.role, name: profile.fullName, language: profile.language || 'en' };
   },
 
   async setLanguage(userId, language) {
-    await User.updateOne({ _id: userId }, { $set: { language } });
+    await UserDetail.updateOne({ credentialId: userId }, { $set: { language } });
   },
 
   async getConversation(userId, role) {

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGoogleLogin } from '@react-oauth/google';
+import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../AuthContext';
 import api from '../api';
-import { Loader2, Zap, Sparkles } from 'lucide-react';
+import { Loader2, Zap, Sparkles, ArrowLeft, Palette, ShoppingBag } from 'lucide-react';
+import { Avatar } from '../components/ProfileMenu';
 
 // Pottery wheel SVG icon
 function PotteryIcon({ size = 40, className = '' }) {
@@ -21,28 +22,77 @@ function PotteryIcon({ size = 40, className = '' }) {
   );
 }
 
-// Official Google G SVG
-function GoogleIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18">
-      <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" />
-      <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z" />
-      <path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z" />
-      <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z" />
-    </svg>
-  );
-}
-
 // Login background using provided login-bg.avif
 function PotteryBackground() {
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {/* Real background image */}
       <img src="/login-bg.avif" alt="" className="absolute inset-0 w-full h-full object-cover" />
-      {/* Dark gradient overlay for text readability */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20" />
-      {/* Subtle warm tint */}
       <div className="absolute inset-0 bg-[#8B3A2A]/30" />
+    </div>
+  );
+}
+
+const ROLE_OPTIONS = [
+  {
+    key: 'customer',
+    title: 'Customer',
+    desc: 'Explore handcrafted pottery, request custom designs & view AI quality reports',
+    Icon: ShoppingBag,
+  },
+  {
+    key: 'artisan',
+    title: 'Artisan',
+    desc: 'Showcase pottery, receive custom orders, run YOLO defect analysis & CraftAI',
+    Icon: Palette,
+  },
+];
+
+const EMPTY_REGISTER = {
+  fullName: '', email: '', password: '', phone: '', city: '',
+  workshopName: '', craftSpecialty: 'Terracotta & Pottery',
+};
+
+const INPUT = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
+
+// Role overlay: used for a new email ("How will you use CraftVision?") and for a new Google
+// account ("Are you an Artisan or a Customer?", with the Google photo and name).
+function RoleModal({ title, subtitle, notice, profile, error, busy, onPick, onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="role-modal-title"
+        className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-stone-200 p-6 sm:p-8">
+        {profile && (
+          <div className="flex items-center gap-3 mb-5 p-3 rounded-2xl bg-stone-50 border border-stone-200">
+            <Avatar src={profile.picture} name={profile.name} className="w-11 h-11 rounded-xl text-sm" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-900 truncate">{profile.name}</p>
+              <p className="text-xs text-gray-500 truncate">{profile.email}</p>
+            </div>
+          </div>
+        )}
+        {notice && (
+          <p className="mb-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{notice}</p>
+        )}
+        <h2 id="role-modal-title" className="text-xl font-bold text-gray-900">{title}</h2>
+        <p className="text-sm text-gray-500 mt-1 mb-5">{subtitle}</p>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          {ROLE_OPTIONS.map(({ key, title: label, desc, Icon }) => (
+            <button key={key} type="button" disabled={busy} onClick={() => onPick(key)}
+              className="text-left p-5 rounded-2xl border-2 border-stone-200 hover:border-[#C1622F] hover:bg-[#C1622F]/5 transition-all disabled:opacity-50">
+              <Icon size={22} className="text-[#C1622F]" />
+              <p className="mt-3 font-semibold text-gray-900">{label}</p>
+              <p className="mt-1 text-xs text-gray-500 leading-relaxed">{desc}</p>
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="mt-4 text-xs text-red-600">{error}</p>}
+        <button type="button" onClick={onClose} className="mt-5 w-full text-sm text-gray-500 hover:text-gray-700">
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }
@@ -50,33 +100,43 @@ function PotteryBackground() {
 export default function AuthPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const [role, setRole] = useState('customer');
-  const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+
+  // login → (new email) role → register     and     login → (new Google account) googleRole
+  const [step, setStep] = useState('login');
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [notice, setNotice] = useState('');
+  const [regRole, setRegRole] = useState('customer');
+  const [regForm, setRegForm] = useState(EMPTY_REGISTER);
+  const [google, setGoogle] = useState(null);     // { credential, profile } for a new Google account
   const [error, setError] = useState('');
-  const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 4000);
+  const finish = (data) => {
+    login(data);
+    navigate(`/${data.user.role}/dashboard`);
   };
 
-  const handle = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
+  const openCreate = (email, message = '') => {
+    setRegForm(f => ({ ...f, email }));
+    setNotice(message);
+    setError('');
+    setStep('role');
+  };
 
-  const submit = async (e) => {
+  const submitLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const payload = mode === 'login'
-        ? { email: form.email, password: form.password }
-        : { name: form.name, email: form.email, password: form.password, role };
-      const { data } = await api.post(`/auth/${mode === 'login' ? 'login' : 'register'}`, payload);
-      login(data);
-      navigate(`/${data.role}/dashboard`);
+      const { data } = await api.post('/auth/login', loginForm);
+      finish(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Something went wrong. Is the backend running?');
+      const body = err.response?.data;
+      if (body?.code === 'ACCOUNT_NOT_FOUND') {
+        openCreate(loginForm.email, "We couldn't find an account for this email — create one below");
+      } else {
+        setError(body?.message || 'Sign in failed. Is the backend running?');
+      }
     } finally {
       setLoading(false);
     }
@@ -88,10 +148,9 @@ export default function AuthPage() {
     try {
       const { data } = await api.post('/auth/login', {
         email: `${demoRole}@craftvision.in`,
-        password: 'password123'
+        password: 'password123',
       });
-      login(data);
-      navigate(`/${data.role}/dashboard`);
+      finish(data);
     } catch (err) {
       setError(err.response?.data?.message || 'Demo login failed — ensure backend is running on port 5000');
     } finally {
@@ -99,29 +158,46 @@ export default function AuthPage() {
     }
   };
 
-  const handleGoogleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setLoading(true); setError('');
-      try {
-        // Exchange access token for user info, then send to backend
-        const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        }).then(r => r.json());
-        const { data } = await api.post('/auth/google', {
-          credential: tokenResponse.access_token,
-          googleUserInfo: userInfo,
-          role
-        });
-        login(data);
-        navigate(`/${data.role}/dashboard`);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Google login failed');
-      } finally { setLoading(false); }
-    },
-    onError: () => setError('Google sign-in was cancelled or failed'),
-  });
+  // role is only sent for a brand-new Google account, after the role overlay.
+  const handleGoogle = async (credential, role) => {
+    setError('');
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/google', role ? { credential, role } : { credential });
+      if (data.status === 'ROLE_REQUIRED') {
+        setGoogle({ credential, profile: data.googleProfile });
+        setStep('googleRole');
+      } else {
+        finish(data);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Google sign-in failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const inputCls = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
+  const submitRegister = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/register', { ...regForm, role: regRole });
+      finish(data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not create your account');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pickRegisterRole = (role) => {
+    setRegRole(role);
+    setError('');
+    setStep('register');
+  };
+
+  const setReg = (key) => (e) => setRegForm(f => ({ ...f, [key]: e.target.value }));
 
   return (
     <div className="min-h-screen flex">
@@ -129,7 +205,6 @@ export default function AuthPage() {
       <div className="hidden lg:flex lg:w-[55%] relative flex-col justify-between p-12">
         <PotteryBackground />
 
-        {/* Brand */}
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
             <PotteryIcon size={24} className="text-amber-200" />
@@ -137,7 +212,6 @@ export default function AuthPage() {
           <span className="text-white font-bold text-xl tracking-tight">CraftVision</span>
         </div>
 
-        {/* Center glassmorphism card */}
         <div className="relative z-10 flex-1 flex items-center justify-center">
           <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 max-w-sm w-full shadow-2xl">
             <div className="flex items-center gap-2 mb-4">
@@ -165,7 +239,6 @@ export default function AuthPage() {
           </div>
         </div>
 
-        {/* Bottom pottery types */}
         <div className="relative z-10 flex flex-wrap gap-2">
           {['Terracotta', 'Stoneware', 'Blue Pottery', 'Black Clay', 'Ceramic'].map(t => (
             <span key={t} className="text-xs text-white/60 bg-white/10 border border-white/15 px-3 py-1 rounded-full backdrop-blur-sm">
@@ -175,117 +248,139 @@ export default function AuthPage() {
         </div>
       </div>
 
-      {/* ── RIGHT PANEL — Auth Card ── */}
+      {/* ── RIGHT PANEL ── */}
       <div className="flex-1 flex items-center justify-center bg-stone-50 p-6 lg:p-12">
         <div className="w-full max-w-md">
-
-          {/* Mobile brand */}
           <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
             <PotteryIcon size={28} className="text-[#C1622F]" />
             <span className="text-2xl font-bold text-gray-900">CraftVision</span>
           </div>
 
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">
-              {mode === 'login' ? 'Welcome back' : 'Create your account'}
-            </h1>
-            <p className="text-gray-500 text-sm mt-1">
-              {mode === 'login' ? 'Sign in to your CraftVision account' : 'Join the artisan community today'}
-            </p>
-          </div>
-
-          {/* Toast */}
-          {toast && (
-            <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-800 text-xs px-4 py-3 rounded-xl flex items-start gap-2">
-              <Sparkles size={13} className="mt-0.5 shrink-0 text-amber-500" />
-              {toast}
-            </div>
-          )}
-
-          {/* Role Pills */}
-          <div className="flex gap-2 mb-5">
-            {[
-              { key: 'customer', label: '🏺 Customer' },
-              { key: 'artisan',  label: '🎨 Artisan'  }
-            ].map(({ key, label }) => (
-              <button key={key} onClick={() => setRole(key)}
-                className={`flex-1 py-2 rounded-xl text-sm font-semibold border transition-all ${
-                  role === key
-                    ? 'bg-[#C1622F] text-white border-[#C1622F] shadow-sm'
-                    : 'bg-white text-gray-500 border-stone-200 hover:border-[#C1622F]/40 hover:text-[#C1622F]'
-                }`}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Mode Tabs */}
-          <div className="flex gap-5 mb-5 border-b border-stone-200">
-            {[['login', 'Sign In'], ['register', 'Create Account']].map(([m, label]) => (
-              <button key={m} onClick={() => { setMode(m); setError(''); }}
-                className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition-colors ${
-                  mode === m
-                    ? 'border-[#C1622F] text-[#C1622F]'
-                    : 'border-transparent text-gray-400 hover:text-gray-600'
-                }`}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Google Button */}
-          <button onClick={() => handleGoogleLogin()} disabled={loading}
-            className="w-full flex items-center justify-center gap-3 bg-white border border-stone-200 rounded-xl py-2.5 text-sm font-medium text-gray-700 hover:bg-stone-50 hover:border-stone-300 transition-all shadow-sm mb-4">
-            <GoogleIcon />
-            Sign in with Google
-          </button>
-
-          {/* Divider */}
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex-1 h-px bg-stone-200" />
-            <span className="text-xs text-gray-400">or continue with email</span>
-            <div className="flex-1 h-px bg-stone-200" />
-          </div>
-
-          {/* Email Form */}
-          <form onSubmit={submit} className="space-y-3">
-            {mode === 'register' && (
-              <input name="name" placeholder="Full Name" value={form.name} onChange={handle} required className={inputCls} />
-            )}
-            <input name="email" type="email" placeholder="Email address" value={form.email} onChange={handle} required className={inputCls} />
-            <input name="password" type="password" placeholder="Password" value={form.password} onChange={handle} required className={inputCls} />
-
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">
-                {error}
-              </div>
-            )}
-
-            <button type="submit" disabled={loading}
-              className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
-              {loading
-                ? <><Loader2 size={15} className="animate-spin" /> Please wait…</>
-                : mode === 'login' ? 'Sign In' : 'Create Account'
-              }
-            </button>
-          </form>
-
-          {/* Demo Logins */}
-          <div className="mt-5 pt-5 border-t border-stone-200">
-            <p className="text-center text-xs text-gray-400 mb-3 flex items-center gap-1.5 justify-center">
-              <Zap size={11} className="text-amber-500" /> Quick Demo Login
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[['customer', '🏺 Demo Customer'], ['artisan', '🎨 Demo Artisan']].map(([r, label]) => (
-                <button key={r} onClick={() => demoLogin(r)} disabled={loading}
-                  className="border border-stone-200 bg-white text-gray-700 py-2 rounded-xl text-xs font-semibold hover:bg-stone-50 hover:border-[#C1622F]/40 disabled:opacity-50 transition-all">
-                  {label}
+          {step === 'register' ? (
+            <form onSubmit={submitRegister} className="space-y-3">
+              <div className="flex items-center justify-between mb-2">
+                <button type="button" onClick={() => setStep('login')}
+                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-[#C1622F]">
+                  <ArrowLeft size={12} /> Back to sign in
                 </button>
-              ))}
-            </div>
-          </div>
+                <button type="button" onClick={() => setStep('role')}
+                  className="text-xs font-semibold text-[#C1622F] hover:underline capitalize">
+                  {regRole} · change
+                </button>
+              </div>
+              <div className="mb-4">
+                <h1 className="text-2xl font-bold text-gray-900">Create your account</h1>
+                <p className="text-gray-500 text-sm mt-1">
+                  {regRole === 'artisan' ? 'Join the artisan community today' : 'Start exploring handcrafted pottery'}
+                </p>
+              </div>
+
+              <input className={INPUT} placeholder="Full Name *" value={regForm.fullName} onChange={setReg('fullName')} required />
+              <input className={INPUT} type="email" placeholder="Email address *" value={regForm.email} onChange={setReg('email')} required />
+              <input className={INPUT} type="password" minLength={6} placeholder="Password (min 6 characters) *" value={regForm.password} onChange={setReg('password')} required />
+              <div className="grid grid-cols-2 gap-3">
+                <input className={INPUT} placeholder="Phone" value={regForm.phone} onChange={setReg('phone')} />
+                <input className={INPUT} placeholder="City" value={regForm.city} onChange={setReg('city')} />
+              </div>
+              {regRole === 'artisan' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <input className={INPUT} placeholder="Workshop / Studio Name" value={regForm.workshopName} onChange={setReg('workshopName')} />
+                  <input className={INPUT} placeholder="Craft Specialty" value={regForm.craftSpecialty} onChange={setReg('craftSpecialty')} />
+                </div>
+              )}
+
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">{error}</div>}
+
+              <button type="submit" disabled={loading}
+                className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
+                {loading ? <><Loader2 size={15} className="animate-spin" /> Please wait…</> : 'Create Account'}
+              </button>
+            </form>
+          ) : (
+            <>
+              <div className="mb-6">
+                <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
+                <p className="text-gray-500 text-sm mt-1">Sign in to your CraftVision account</p>
+              </div>
+
+              <div className="flex justify-center mb-5">
+                <GoogleLogin
+                  onSuccess={(res) => handleGoogle(res.credential)}
+                  onError={() => setError('Google sign-in was cancelled or failed')}
+                  text="continue_with"
+                  shape="rectangular"
+                  size="large"
+                  width={360}
+                />
+              </div>
+
+              <div className="flex items-center gap-3 mb-5">
+                <div className="flex-1 h-px bg-stone-200" />
+                <span className="text-xs text-gray-400">or continue with email</span>
+                <div className="flex-1 h-px bg-stone-200" />
+              </div>
+
+              <form onSubmit={submitLogin} className="space-y-3">
+                <input type="email" placeholder="Email address" value={loginForm.email} required
+                  onChange={e => setLoginForm(f => ({ ...f, email: e.target.value }))} className={INPUT} />
+                <input type="password" placeholder="Password" value={loginForm.password} required
+                  onChange={e => setLoginForm(f => ({ ...f, password: e.target.value }))} className={INPUT} />
+
+                {error && <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">{error}</div>}
+
+                <button type="submit" disabled={loading}
+                  className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
+                  {loading ? <><Loader2 size={15} className="animate-spin" /> Please wait…</> : 'Sign In'}
+                </button>
+              </form>
+
+              <p className="mt-4 text-center text-xs text-gray-500">
+                New to CraftVision?{' '}
+                <button type="button" onClick={() => openCreate(loginForm.email)}
+                  className="font-semibold text-[#C1622F] hover:underline">
+                  Create Account
+                </button>
+              </p>
+
+              <details className="mt-6 pt-5 border-t border-stone-200">
+                <summary className="cursor-pointer text-center text-xs text-gray-400 flex items-center gap-1.5 justify-center list-none">
+                  <Zap size={11} className="text-amber-500" /> Quick demo login
+                </summary>
+                <div className="grid grid-cols-2 gap-2.5 mt-3">
+                  {[['customer', 'Demo Customer'], ['artisan', 'Demo Artisan']].map(([r, label]) => (
+                    <button key={r} type="button" onClick={() => demoLogin(r)} disabled={loading}
+                      className="border border-stone-200 bg-white text-gray-700 py-2 rounded-xl text-xs font-semibold hover:bg-stone-50 hover:border-[#C1622F]/40 disabled:opacity-50 transition-all">
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </>
+          )}
         </div>
       </div>
+
+      {step === 'role' && (
+        <RoleModal
+          title="How will you use CraftVision?"
+          subtitle="Pick the portal that fits you. Your choice is saved to your account and can't be changed later."
+          notice={notice}
+          onPick={pickRegisterRole}
+          onClose={() => setStep('login')}
+        />
+      )}
+
+      {step === 'googleRole' && google && (
+        <RoleModal
+          title="Are you an Artisan or a Customer?"
+          subtitle="Your choice is saved to your account and can't be changed later."
+          profile={{ ...google.profile, name: google.profile.name || google.profile.email }}
+          error={error}
+          busy={loading}
+          onPick={(role) => handleGoogle(google.credential, role)}
+          onClose={() => { setError(''); setStep('login'); }}
+        />
+      )}
     </div>
   );
 }
