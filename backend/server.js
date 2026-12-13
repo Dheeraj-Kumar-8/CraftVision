@@ -4,15 +4,19 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+const fs = require('fs');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+// Multer does not create this folder; artisan uploads fail on a fresh install without it.
+fs.mkdirSync(path.join(__dirname, 'uploads'), { recursive: true });
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/customer', require('./routes/customer'));
 app.use('/api/artisan', require('./routes/artisan'));
+app.use('/api/requests', require('./routes/requestImages'));
 
 async function seedDemoAccounts() {
   const User = require('./models/User');

@@ -6,6 +6,7 @@ const Requirement = require('../models/Requirement');
 const Analysis = require('../models/Analysis');
 const PricePrediction = require('../models/PricePrediction');
 const ArtisanProduct = require('../models/ArtisanProduct');
+const { presentForArtisan, artisanRestriction, artisanViewer } = require('../utils/requestData');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, '../uploads')),
@@ -145,17 +146,28 @@ function translateContent(summary, steps, targetLanguage) {
 
 router.get('/requirements', auth(['artisan']), async (req, res) => {
   try {
-    const requirements = await Requirement.find().sort({ createdAt: -1 });
-    res.json(requirements);
+    const [requirements, viewer] = await Promise.all([
+      Requirement.find().sort({ createdAt: -1 }),
+      artisanViewer(req.user.id)
+    ]);
+    res.json(requirements.map(r => presentForArtisan(r, viewer)));
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
 router.patch('/requirements/:id/status', auth(['artisan']), async (req, res) => {
   try {
+    const viewer = await artisanViewer(req.user.id);
+    const existing = await Requirement.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Requirement not found' });
+    if (artisanRestriction(existing, viewer) === 'demo')
+      return res.status(403).json({ message: "The demo account cannot update a real customer's request" });
+    // Accepting a request assigns it (once); only that artisan then sees contact details.
+    if (req.body.status === 'In Progress')
+      await Requirement.updateOne({ _id: existing._id, artisanId: null }, { artisanId: req.user.id });
     const requirement = await Requirement.findByIdAndUpdate(
       req.params.id, { status: req.body.status }, { new: true }
     );
-    res.json(requirement);
+    res.json(presentForArtisan(requirement, viewer));
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
@@ -163,6 +175,8 @@ router.post('/analyze/:requirementId', auth(['artisan']), upload.single('image')
   try {
     const requirement = await Requirement.findById(req.params.requirementId);
     if (!requirement) return res.status(404).json({ message: 'Requirement not found' });
+    if (artisanRestriction(requirement, await artisanViewer(req.user.id)) === 'demo')
+      return res.status(403).json({ message: "The demo account cannot analyse a real customer's request" });
 
     const image_url = req.file ? `/uploads/${req.file.filename}` : null;
     const analysisResult = runDefectAnalysis(req.file?.path, requirement);
@@ -178,6 +192,7 @@ router.post('/analyze/:requirementId', auth(['artisan']), upload.single('image')
     });
 
     await Requirement.findByIdAndUpdate(requirement._id, { status: 'Analysed' });
+    await Requirement.updateOne({ _id: requirement._id, artisanId: null }, { artisanId: req.user.id });
     res.json(analysis);
   } catch (err) { res.status(500).json({ message: err.message }); }
 });

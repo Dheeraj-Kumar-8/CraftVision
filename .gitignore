@@ -1,0 +1,98 @@
+# ==============================
+# Dependencies
+# ==============================
+node_modules/
+.pnpm-store/
+
+# ==============================
+# Environment variables & secrets
+# ==============================
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets.json
+
+# ==============================
+# Build outputs
+# ==============================
+dist/
+build/
+coverage/
+.vite/
+.cache/
+
+# ==============================
+# Logs
+# ==============================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ==============================
+# Python and ML environment
+# ==============================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ==============================
+# Private customer uploads
+# Verify actual storage paths
+# ==============================
+/backend/uploads/
+/backend/private-uploads/
+/backend/reference-images/
+/backend/temp/
+/backend/tmp/
+
+# ==============================
+# Database backups
+# ==============================
+*.sqlite
+*.sqlite3
+*.db
+*.bson
+/backups/
+/dump/
+
+# ==============================
+# Archives
+# ==============================
+*.zip
+*.rar
+*.7z
+
+# ==============================
+# IDE and operating system files
+# ==============================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==============================
+# Temporary files
+# ==============================
+*.tmp
+*.temp
+
+# Protect confidential environment variables
+.env
+.env.*
+
+# Allow safe environment templates
+!.env.example

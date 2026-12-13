@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../AuthContext';
 import api from '../api';
-import { Loader2, Zap, Sparkles } from 'lucide-react';
+import { ArrowRight, Hammer, Loader2, Palette, ShoppingBag, Sparkles, Zap } from 'lucide-react';
+import BackgroundVideo from '../components/BackgroundVideo';
 
 // Pottery wheel SVG icon
 function PotteryIcon({ size = 40, className = '' }) {
@@ -33,19 +34,22 @@ function GoogleIcon() {
   );
 }
 
-// Login background using provided login-bg.avif
-function PotteryBackground() {
-  return (
-    <div className="absolute inset-0 overflow-hidden">
-      {/* Real background image */}
-      <img src="/login-bg.avif" alt="" className="absolute inset-0 w-full h-full object-cover" />
-      {/* Dark gradient overlay for text readability */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/20" />
-      {/* Subtle warm tint */}
-      <div className="absolute inset-0 bg-[#8B3A2A]/30" />
-    </div>
-  );
-}
+const ROLES = [
+  { key: 'customer', label: 'Customer', Icon: ShoppingBag },
+  { key: 'artisan',  label: 'Artisan',  Icon: Palette },
+];
+
+const DEMOS = [
+  { key: 'customer', Icon: ShoppingBag, title: 'Explore as Customer', text: 'Discover pottery collections and personalize your designs.' },
+  { key: 'artisan',  Icon: Hammer,      title: 'Explore as Artisan',  text: 'Manage customer requests, analyze pottery quality, and showcase your craft.' },
+];
+
+// Facts that can be checked against the app: catalogue size, craft types and UI languages.
+const HIGHLIGHTS = [
+  { value: '28', label: 'Pottery Designs' },
+  { value: '7',  label: 'Craft Types' },
+  { value: '7',  label: 'Languages' },
+];
 
 export default function AuthPage() {
   const { login } = useAuth();
@@ -56,6 +60,16 @@ export default function AuthPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(false);
+  const [demoRole, setDemoRole] = useState(null);
+  const roleRefs = useRef({});
+
+  const onRoleKey = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const next = role === 'customer' ? 'artisan' : 'customer';
+    setRole(next);
+    roleRefs.current[next]?.focus();
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -85,6 +99,7 @@ export default function AuthPage() {
   const demoLogin = async (demoRole) => {
     setError('');
     setLoading(true);
+    setDemoRole(demoRole);
     try {
       const { data } = await api.post('/auth/login', {
         email: `${demoRole}@craftvision.in`,
@@ -96,6 +111,7 @@ export default function AuthPage() {
       setError(err.response?.data?.message || 'Demo login failed — ensure backend is running on port 5000');
     } finally {
       setLoading(false);
+      setDemoRole(null);
     }
   };
 
@@ -103,13 +119,9 @@ export default function AuthPage() {
     onSuccess: async (tokenResponse) => {
       setLoading(true); setError('');
       try {
-        // Exchange access token for user info, then send to backend
-        const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        }).then(r => r.json());
+        // The server checks this token with Google and reads the profile itself.
         const { data } = await api.post('/auth/google', {
           credential: tokenResponse.access_token,
-          googleUserInfo: userInfo,
           role
         });
         login(data);
@@ -121,54 +133,48 @@ export default function AuthPage() {
     onError: () => setError('Google sign-in was cancelled or failed'),
   });
 
-  const inputCls = "w-full bg-white/80 border border-stone-200 rounded-xl px-4 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#C1622F]/50 focus:border-[#C1622F] transition-all";
-
   return (
     <div className="min-h-screen flex">
       {/* ── LEFT PANEL — Pottery Artisan Showcase ── */}
-      <div className="hidden lg:flex lg:w-[55%] relative flex-col justify-between p-12">
-        <PotteryBackground />
+      <div className="relative hidden flex-col justify-between gap-6 overflow-hidden p-12 lg:flex lg:w-[55%]">
+        <BackgroundVideo contained src="/videos/auth-clay-transformation.mp4" poster="/images/video-posters/auth-poster.webp"
+          overlayClassName="bg-gradient-to-t from-[#1c100a]/80 via-[#1c100a]/35 to-[#1c100a]/30" />
 
         {/* Brand */}
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/15 backdrop-blur-sm">
             <PotteryIcon size={24} className="text-amber-200" />
           </div>
-          <span className="text-white font-bold text-xl tracking-tight">CraftVision</span>
+          <span className="text-xl font-bold tracking-tight text-white">CraftVision</span>
         </div>
 
-        {/* Center glassmorphism card */}
-        <div className="relative z-10 flex-1 flex items-center justify-center">
-          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 max-w-sm w-full shadow-2xl">
-            <div className="flex items-center gap-2 mb-4">
-              <Sparkles size={16} className="text-amber-300" />
-              <span className="text-amber-300 text-xs font-semibold uppercase tracking-widest">AI-Powered Platform</span>
+        <div className="relative z-10 flex flex-1 items-center justify-center">
+          <div className="cv-enter w-full max-w-md rounded-3xl border border-white/20 bg-[#1c100a]/55 p-8 shadow-2xl backdrop-blur-md">
+            <div className="mb-4 flex items-center gap-2">
+              <Sparkles size={16} className="text-[#E5BC66]" />
+              <span className="text-xs font-semibold uppercase tracking-widest text-[#E5BC66]">AI-Powered Platform</span>
             </div>
-            <h2 className="text-white text-3xl font-bold leading-tight mb-3">
-              Pottery Quality &<br />Design Vision
+            <h2 className="mb-3 text-3xl font-bold leading-tight text-white">
+              Where Tradition Meets Artificial Intelligence
             </h2>
-            <p className="text-white/70 text-sm leading-relaxed mb-6">
-              Connect with master artisans. Submit custom pottery requirements, track real-time AI defect analysis, and receive quality-scored craft reports — all in one platform.
+            <p className="mb-6 text-sm leading-relaxed text-white/85">
+              Discover handcrafted pottery, connect with skilled artisans, personalize your designs, and experience AI-powered craftsmanship.
             </p>
             <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: 'Craft Types', value: '7+' },
-                { label: 'AI Analysis', value: 'YOLO11' },
-                { label: 'Quality Score', value: '/10' },
-              ].map(({ label, value }) => (
-                <div key={label} className="bg-white/10 rounded-xl p-3 text-center border border-white/10">
-                  <p className="text-white font-bold text-lg">{value}</p>
-                  <p className="text-white/60 text-xs mt-0.5">{label}</p>
+              {HIGHLIGHTS.map(({ label, value }) => (
+                <div key={label} className="rounded-xl border border-white/10 bg-white/10 p-3 text-center">
+                  <p className="text-lg font-bold text-white">{value}</p>
+                  <p className="mt-0.5 text-xs text-white/75">{label}</p>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Bottom pottery types */}
-        <div className="relative z-10 flex flex-wrap gap-2">
+        {/* Bottom pottery types (left padding keeps them clear of the video control) */}
+        <div className="relative z-10 flex flex-wrap justify-end gap-2 pl-12">
           {['Terracotta', 'Stoneware', 'Blue Pottery', 'Black Clay', 'Ceramic'].map(t => (
-            <span key={t} className="text-xs text-white/60 bg-white/10 border border-white/15 px-3 py-1 rounded-full backdrop-blur-sm">
+            <span key={t} className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-white/80 backdrop-blur-sm">
               {t}
             </span>
           ))}
@@ -176,8 +182,8 @@ export default function AuthPage() {
       </div>
 
       {/* ── RIGHT PANEL — Auth Card ── */}
-      <div className="flex-1 flex items-center justify-center bg-stone-50 p-6 lg:p-12">
-        <div className="w-full max-w-md">
+      <div className="flex flex-1 items-center justify-center bg-[#FAF7F2] p-6 lg:p-10">
+        <div className="cv-enter w-full max-w-md">
 
           {/* Mobile brand */}
           <div className="lg:hidden flex items-center gap-2 mb-8 justify-center">
@@ -202,19 +208,14 @@ export default function AuthPage() {
             </div>
           )}
 
-          {/* Role Pills */}
-          <div className="flex gap-2 mb-5">
-            {[
-              { key: 'customer', label: '🏺 Customer' },
-              { key: 'artisan',  label: '🎨 Artisan'  }
-            ].map(({ key, label }) => (
-              <button key={key} onClick={() => setRole(key)}
-                className={`flex-1 py-2 rounded-xl text-sm font-semibold border transition-all ${
-                  role === key
-                    ? 'bg-[#C1622F] text-white border-[#C1622F] shadow-sm'
-                    : 'bg-white text-gray-500 border-stone-200 hover:border-[#C1622F]/40 hover:text-[#C1622F]'
-                }`}>
-                {label}
+          {/* Role selector */}
+          <div role="radiogroup" aria-label="Choose your role" className="relative mb-5 grid grid-cols-2 rounded-2xl border border-[#E8D9C8] bg-white p-1">
+            <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-xl bg-[#B85C38] shadow-sm transition-transform duration-300 ${role === 'artisan' ? 'translate-x-full' : ''}`} />
+            {ROLES.map(({ key, label, Icon }) => (
+              <button key={key} type="button" role="radio" aria-checked={role === key} tabIndex={role === key ? 0 : -1}
+                ref={(el) => { roleRefs.current[key] = el; }} onClick={() => setRole(key)} onKeyDown={onRoleKey}
+                className={`relative z-10 flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3F25] ${role === key ? 'text-white' : 'text-[#57534E] hover:text-[#7C3F25]'}`}>
+                <Icon size={16} aria-hidden="true" /> {label}
               </button>
             ))}
           </div>
@@ -223,9 +224,9 @@ export default function AuthPage() {
           <div className="flex gap-5 mb-5 border-b border-stone-200">
             {[['login', 'Sign In'], ['register', 'Create Account']].map(([m, label]) => (
               <button key={m} onClick={() => { setMode(m); setError(''); }}
-                className={`pb-3 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+                className={`cursor-pointer pb-3 text-sm font-semibold border-b-2 -mb-px transition-colors focus-visible:outline-2 focus-visible:outline-[#7C3F25] ${
                   mode === m
-                    ? 'border-[#C1622F] text-[#C1622F]'
+                    ? 'border-[#B85C38] text-[#7C3F25]'
                     : 'border-transparent text-gray-400 hover:text-gray-600'
                 }`}>
                 {label}
@@ -235,7 +236,7 @@ export default function AuthPage() {
 
           {/* Google Button */}
           <button onClick={() => handleGoogleLogin()} disabled={loading}
-            className="w-full flex items-center justify-center gap-3 bg-white border border-stone-200 rounded-xl py-2.5 text-sm font-medium text-gray-700 hover:bg-stone-50 hover:border-stone-300 transition-all shadow-sm mb-4">
+            className="cv-btn cv-btn-secondary mb-4 w-full !gap-3 shadow-sm">
             <GoogleIcon />
             Sign in with Google
           </button>
@@ -250,20 +251,20 @@ export default function AuthPage() {
           {/* Email Form */}
           <form onSubmit={submit} className="space-y-3">
             {mode === 'register' && (
-              <input name="name" placeholder="Full Name" value={form.name} onChange={handle} required className={inputCls} />
+              <input name="name" aria-label="Full Name" autoComplete="name" placeholder="Full Name" value={form.name} onChange={handle} required className="cv-input" />
             )}
-            <input name="email" type="email" placeholder="Email address" value={form.email} onChange={handle} required className={inputCls} />
-            <input name="password" type="password" placeholder="Password" value={form.password} onChange={handle} required className={inputCls} />
+            <input name="email" type="email" aria-label="Email address" autoComplete="email" placeholder="Email address" value={form.email} onChange={handle} required className="cv-input" />
+            <input name="password" type="password" aria-label="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="Password" value={form.password} onChange={handle} required className="cv-input" />
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-600 text-xs px-3 py-2.5 rounded-xl">
+              <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2.5 rounded-xl">
                 {error}
               </div>
             )}
 
             <button type="submit" disabled={loading}
-              className="w-full bg-[#C1622F] text-white py-2.5 rounded-xl font-semibold hover:bg-[#A8522A] disabled:opacity-50 transition-colors text-sm flex items-center justify-center gap-2 shadow-sm">
-              {loading
+              className="cv-btn cv-btn-primary w-full">
+              {loading && !demoRole
                 ? <><Loader2 size={15} className="animate-spin" /> Please wait…</>
                 : mode === 'login' ? 'Sign In' : 'Create Account'
               }
@@ -271,15 +272,24 @@ export default function AuthPage() {
           </form>
 
           {/* Demo Logins */}
-          <div className="mt-5 pt-5 border-t border-stone-200">
-            <p className="text-center text-xs text-gray-400 mb-3 flex items-center gap-1.5 justify-center">
-              <Zap size={11} className="text-amber-500" /> Quick Demo Login
+          <div className="mt-5 border-t border-[#E8D9C8] pt-4">
+            <p className="mb-3 flex items-center justify-center gap-1.5 text-center text-xs text-[#78716C]">
+              <Zap size={11} className="text-[#D4A64A]" /> Quick Demo Login
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[['customer', '🏺 Demo Customer'], ['artisan', '🎨 Demo Artisan']].map(([r, label]) => (
-                <button key={r} onClick={() => demoLogin(r)} disabled={loading}
-                  className="border border-stone-200 bg-white text-gray-700 py-2 rounded-xl text-xs font-semibold hover:bg-stone-50 hover:border-[#C1622F]/40 disabled:opacity-50 transition-all">
-                  {label}
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+              {DEMOS.map(({ key, Icon, title, text }) => (
+                <button key={key} type="button" onClick={() => demoLogin(key)} disabled={loading} aria-busy={demoRole === key}
+                  className="group flex cursor-pointer flex-col items-start rounded-2xl border border-[#E8D9C8] bg-white p-3 text-left transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-[#B85C38]/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7C3F25] disabled:pointer-events-none disabled:opacity-60">
+                  <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-[#B85C38]/10 text-[#7C3F25] transition-colors group-hover:bg-[#B85C38] group-hover:text-white">
+                    <Icon size={18} aria-hidden="true" />
+                  </span>
+                  <span className="text-sm font-bold text-[#292524]">{title}</span>
+                  <span className="mt-0.5 text-xs leading-snug text-[#78716C]">{text}</span>
+                  <span className="mt-2 flex items-center gap-1 text-xs font-semibold text-[#7C3F25]">
+                    {demoRole === key
+                      ? <><Loader2 size={13} className="animate-spin" /> Signing in…</>
+                      : <>Try demo <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" /></>}
+                  </span>
                 </button>
               ))}
             </div>
